@@ -1,0 +1,100 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
+
+  return projects.map((project, index) => ({
+    params: { id: project.id },
+    props: {
+      project,
+      prev: index < projects.length - 1 ? projects[index + 1] : null,
+      next: index > 0 ? projects[index - 1] : null,
+    },
+  }));
+}
+
+const { project, prev, next } = Astro.props;
+const { Content } = await render(project);
+---
+
+<Base title={project.data.title} description={project.data.summary}>
+  <div class="slab">
+    <span class="slash">/</span> Case Study
+    <a class="count" href="/projects/">[ Back to Work -> ]</a>
+  </div>
+
+  <article class="article">
+    <aside class="article-rail">
+      <div class="rail-block">
+        <span class="rail-label">Year</span>
+        <span class="rail-val">{project.data.year}</span>
+      </div>
+      <div class="rail-block">
+        <span class="rail-label">Role</span>
+        <span class="rail-val">{project.data.role}</span>
+      </div>
+      <div class="rail-block">
+        <span class="rail-label">Stack</span>
+        <div class="chips" style="margin-top: 4px;">
+          {project.data.tags.map((t) => <span class="chip">{t}</span>)}
+        </div>
+      </div>
+      {
+        (project.data.repoUrl || project.data.liveUrl) && (
+          <div class="rail-block">
+            <span class="rail-label">Links</span>
+            <div class="rail-links" style="margin-top: 4px;">
+              {project.data.liveUrl && (
+                <a href={project.data.liveUrl} target="_blank" rel="noopener noreferrer">
+                  <span>Live Demo</span>
+                  <span>-></span>
+                </a>
+              )}
+              {project.data.repoUrl && (
+                <a href={project.data.repoUrl} target="_blank" rel="noopener noreferrer">
+                  <span>Source Repo</span>
+                  <span>-></span>
+                </a>
+              )}
+            </div>
+          </div>
+        )
+      }
+    </aside>
+
+    <div class="article-main">
+      <header class="article-head">
+        <h1>{project.data.title}</h1>
+        <p class="lead">{project.data.summary}</p>
+      </header>
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+
+  {
+    (prev || next) && (
+      <nav class="post-nav" aria-label="Project navigation">
+        {prev ? (
+          <a class="prev" href={`/projects/${prev.id}/`}>
+            <span class="post-nav-label">Previous Project</span>
+            {prev.data.title}
+          </a>
+        ) : (
+          <div />
+        )}
+        {next && (
+          <a class="next" href={`/projects/${next.id}/`}>
+            <span class="post-nav-label">Next Project</span>
+            {next.data.title}
+          </a>
+        )}
+      </nav>
+    )
+  }
+</Base>

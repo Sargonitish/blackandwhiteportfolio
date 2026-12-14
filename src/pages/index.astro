@@ -1,0 +1,169 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { siteConfig } from "../data/site";
+
+const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const featured = projects.find((p) => p.data.featured) ?? projects[0];
+const rest = projects.filter((p) => p.id !== featured?.id);
+const total = String(projects.length).padStart(2, "0");
+---
+
+<Base>
+  <section class="hero">
+    <p class="eyebrow">{siteConfig.heroEyebrow}</p>
+    <h1>{siteConfig.heroHeadline}</h1>
+    <p class="lead">{siteConfig.heroSubcopy}</p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="/projects/">View Projects -></a>
+      <a class="btn-secondary" href="/about/">About & Contact</a>
+    </div>
+  </section>
+
+  {
+    featured && (
+      <>
+        <div class="slab">
+          <span class="slash">/</span> Featured Project
+          <span class="count">[ {featured.data.year} / {featured.data.role} ]</span>
+        </div>
+        <section class="feature">
+          <div class="feature-fig">
+            <canvas id="fig1" width="312" height="220" aria-hidden="true" />
+            <div class="fig-cap">
+              <span>Fig. 01: Stochastic Walk</span>
+              <span>60 Hz Canvas</span>
+            </div>
+          </div>
+          <div class="feature-body">
+            <div>
+              <h2>
+                <a href={`/projects/${featured.id}/`}>{featured.data.title}</a>
+              </h2>
+              <p class="sum" style="margin-top: 12px;">
+                SUMMARY: {featured.data.summary}
+              </p>
+            </div>
+            <div class="chips">
+              <span class="chip fill">{featured.data.year}</span>
+              {featured.data.tags.slice(0, 4).map((t) => (
+                <span class="chip">{t}</span>
+              ))}
+            </div>
+            <a class="go" href={`/projects/${featured.id}/`}>
+              Inspect Case Study ->
+            </a>
+          </div>
+        </section>
+      </>
+    )
+  }
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      {
+        [0, 1].map(() =>
+          siteConfig.tickerItems.map(([k, v]) => (
+            <>
+              <span>
+                {k}: <b>{v}</b>
+              </span>
+              <span>/</span>
+            </>
+          )),
+        )
+      }
+    </div>
+  </div>
+
+  <div class="slab">
+    <span class="slash">/</span> Selected Work
+    <a class="count" href="/projects/">[ View all: {total} -> ]</a>
+  </div>
+  <div class="index-head">
+    <div>/ Year</div>
+    <div>/ Project</div>
+    <div class="h-topic">/ Stack</div>
+    <div></div>
+  </div>
+  {
+    rest.slice(0, 4).map((project) => (
+      <a class="row" href={`/projects/${project.id}/`}>
+        <div class="date">{project.data.year}</div>
+        <div class="name">
+          {project.data.title}
+          <small>{project.data.summary}</small>
+        </div>
+        <div class="topic">{project.data.tags.slice(0, 2).join(", ")}</div>
+        <div class="goto">Open -></div>
+      </a>
+    ))
+  }
+
+  <div class="slab">
+    <span class="slash">/</span> Capabilities
+    <span class="count">[ Core Disciplines ]</span>
+  </div>
+  <div class="shelf">
+    {
+      siteConfig.capabilities.map((item) => (
+        <div class="paper-card">
+          <span class="ref">[ Ref. {item.ref} ]</span>
+          <span class="t">{item.title}</span>
+          <span class="a">{item.detail}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <script>
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const getToken = (name: string) =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    const canvas = document.getElementById("fig1") as HTMLCanvasElement | null;
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        let wx = canvas.width / 2;
+        let wy = canvas.height / 2;
+        let frame = 0;
+
+        const paintBase = () => {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = getToken("--panel");
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        };
+
+        const step = () => {
+          if (frame++ % 2 === 0) {
+            ctx.globalAlpha = 0.06;
+            ctx.fillStyle = getToken("--panel");
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = getToken("--ink");
+          for (let k = 0; k < 6; k++) {
+            wx += (Math.random() - 0.5) * 26;
+            wy += (Math.random() - 0.5) * 26;
+            wx = Math.max(8, Math.min(canvas.width - 8, wx));
+            wy = Math.max(8, Math.min(canvas.height - 8, wy));
+            ctx.fillRect(Math.round(wx / 6) * 6, Math.round(wy / 6) * 6, 4, 4);
+          }
+          if (!reduced) requestAnimationFrame(step);
+        };
+
+        paintBase();
+        step();
+
+        window.addEventListener("theme-change", () => {
+          paintBase();
+          if (reduced) step();
+        });
+      }
+    }
+  </script>
+</Base>

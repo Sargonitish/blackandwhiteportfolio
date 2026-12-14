@@ -1,0 +1,124 @@
+---
+import "@fontsource-variable/archivo";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/700.css";
+import "../styles/global.css";
+import { siteConfig } from "../data/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = siteConfig.description } = Astro.props;
+const siteTitle = title ? `${title} / ${siteConfig.title}` : siteConfig.title;
+const path = Astro.url.pathname;
+const current = (href: string) =>
+  path === href || (href === "/projects/" && path.startsWith("/projects/"));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{siteTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <script is:inline>
+      const stored = localStorage.getItem("theme");
+      const dark = stored
+        ? stored === "dark"
+        : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.classList.toggle("dark", dark);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="sheet">
+      <header class="topbar">
+        <a class="brand" href="/">
+          {siteConfig.brand}<span>{siteConfig.brandSuffix}</span>
+        </a>
+        <nav aria-label="Primary navigation">
+          {
+            siteConfig.nav.map(({ href, label, key }) => (
+              <a href={href} aria-current={current(href) ? "page" : undefined}>
+                <span class="key" aria-hidden="true">{key}</span>
+                {label}
+              </a>
+            ))
+          }
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Toggle color theme (shortcut: I)"
+          >
+            <span class="key" aria-hidden="true">I</span>
+            <span class="toggle-light">Invert</span>
+            <span class="toggle-dark">Revert</span>
+          </button>
+        </nav>
+      </header>
+
+      <main id="main-content">
+        <slot />
+      </main>
+
+      <footer class="foot">
+        <span>{new Date().getFullYear()} {siteConfig.brand}</span>
+        <span>
+          {
+            siteConfig.socials.map((s, idx) => (
+              <>
+                {idx > 0 && " / "}
+                <a
+                  href={s.href}
+                  target={s.href.startsWith("http") ? "_blank" : undefined}
+                  rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                >
+                  {s.label}
+                </a>
+              </>
+            ))
+          }
+        </span>
+        <span>Built with Astro / Archivo + IBM Plex Mono</span>
+      </footer>
+    </div>
+
+    <script>
+      const toggleTheme = () => {
+        const dark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("theme", dark ? "dark" : "light");
+        window.dispatchEvent(new CustomEvent("theme-change"));
+      };
+
+      document.getElementById("theme-toggle")?.addEventListener("click", toggleTheme);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        const key = e.key.toLowerCase();
+        if (key === "i") {
+          toggleTheme();
+        } else if (key === "h") {
+          window.location.href = "/";
+        } else if (key === "w") {
+          window.location.href = "/projects/";
+        } else if (key === "a") {
+          window.location.href = "/about/";
+        }
+      });
+    </script>
+  </body>
+</html>

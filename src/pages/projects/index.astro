@@ -1,0 +1,99 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const allTags = Array.from(
+  new Set(projects.flatMap((p) => p.data.tags)),
+).sort();
+
+const total = String(projects.length).padStart(2, "0");
+---
+
+<Base title="Work" description="All engineering projects and case studies.">
+  <div class="slab">
+    <span class="slash">/</span> Work
+    <span class="count" id="project-count">[ All projects: {total} ]</span>
+  </div>
+
+  <div class="filter-bar" role="group" aria-label="Filter projects by tag">
+    <span class="filter-label">Filter:</span>
+    <button
+      type="button"
+      class="chip"
+      data-tag="all"
+      aria-pressed="true"
+    >
+      All ({projects.length})
+    </button>
+    {
+      allTags.map((tag) => (
+        <button
+          type="button"
+          class="chip"
+          data-tag={tag}
+          aria-pressed="false"
+        >
+          {tag}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="index-head">
+    <div>/ Year</div>
+    <div>/ Project</div>
+    <div class="h-topic">/ Stack</div>
+    <div></div>
+  </div>
+
+  <div id="project-list">
+    {
+      projects.map((project) => (
+        <a
+          class="row"
+          href={`/projects/${project.id}/`}
+          data-tags={project.data.tags.join(",")}
+        >
+          <div class="date">{project.data.year}</div>
+          <div class="name">
+            {project.data.title}
+            <small>{project.data.summary}</small>
+          </div>
+          <div class="topic">{project.data.tags.slice(0, 2).join(", ")}</div>
+          <div class="goto">Open -></div>
+        </a>
+      ))
+    }
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll<HTMLButtonElement>(".filter-bar button[data-tag]");
+    const rows = document.querySelectorAll<HTMLAnchorElement>("#project-list .row");
+    const countEl = document.getElementById("project-count");
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selectedTag = btn.dataset.tag ?? "all";
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+
+        let visible = 0;
+        rows.forEach((row) => {
+          const tags = (row.dataset.tags ?? "").split(",");
+          const show = selectedTag === "all" || tags.includes(selectedTag);
+          row.style.display = show ? "" : "none";
+          if (show) visible++;
+        });
+
+        if (countEl) {
+          const padded = String(visible).padStart(2, "0");
+          const label = selectedTag === "all" ? "All projects" : selectedTag;
+          countEl.textContent = `[ ${label}: ${padded} ]`;
+        }
+      });
+    });
+  </script>
+</Base>
