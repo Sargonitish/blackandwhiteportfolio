@@ -105,224 +105,215 @@ export interface RecoveryCodeRecord {
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  brand: "ALEX MERCER",
+  brand: "NITISH S",
   brandSuffix: ".DEV",
-  title: "alexmercer.dev",
-  role: "Systems & Product Engineer",
-  location: "San Francisco, CA",
-  availability: "Available for select engineering work",
+  title: "nitishs.dev",
+  role: "Engineering Student & Web Developer",
+  location: "Chennai, TN",
+  availability: "Open to internships, freelance web projects, and AI collaborations (nitiships14@gmail.com | +91 6369393673)",
   description:
-    "Portfolio of Alex Mercer: systems engineering, developer tooling, distributed storage, and minimal web interfaces.",
-  heroEyebrow: "SYSTEMS & PRODUCT ENGINEERING / SAN FRANCISCO",
-  heroHeadline: "Building fast, legible software systems.",
+    "Portfolio of Nitish S: B.E. Computer Science & Engineering student in Chennai building web applications, software, and AI-driven solutions.",
+  heroEyebrow: "SOFTWARE DESIGN, WEB & AI / CHENNAI, TN",
+  heroHeadline: "Building practical software and web systems.",
   heroSubcopy:
-    "I design and ship distributed backends, developer tools, and monochrome web interfaces that stay fast under load and easy to reason about.",
+    "Engineering student with hands-on experience in web development, software design, and award-winning AI-driven innovation. Turning ideas into scalable, usable applications.",
   heroPrimaryCtaLabel: "View Projects ->",
   heroPrimaryCtaHref: "/projects/",
-  heroSecondaryCtaLabel: "About & Contact",
+  heroSecondaryCtaLabel: "About & Resume",
   heroSecondaryCtaHref: "/about/",
-  featuredLabel: "Featured Project",
-  selectedWorkLabel: "Selected Work",
-  capabilitiesLabel: "Capabilities",
-  capabilitiesSubLabel: "[ Core Disciplines ]",
-  aboutHeading: "Systems & Product Engineer",
+  featuredLabel: "Featured Work",
+  selectedWorkLabel: "Projects & Milestones",
+  capabilitiesLabel: "Technical Focus",
+  capabilitiesSubLabel: "[ Core Areas ]",
+  aboutHeading: "Nitish S: Engineering Student & Developer",
   aboutBioParagraphs: [
-    "I build reliable backend systems, developer tools, and uncluttered web interfaces. My work prioritizes predictable latency, readable architecture, and minimal runtime overhead.",
-    "Available for select engineering work. Feel free to reach out or inspect my open-source repositories below.",
+    "Results-driven Computer Science and Engineering student at Tagore Engineering College (Class of 2029) based in Chennai, TN, with hands-on experience in web development, software design, and AI-driven innovation.",
+    "Proven ability to transform ideas into practical solutions through freelance portfolio development, national hackathons, and technical internships. Reach out via nitiships14@gmail.com or +91 6369393673.",
   ],
-  experienceLabel: "Experience",
-  experienceSubLabel: "[ Career Index ]",
-  copyrightOwner: "ALEX MERCER",
-  footerColophon: "Built with Astro / Archivo + IBM Plex Mono",
+  experienceLabel: "Experience & Education",
+  experienceSubLabel: "[ Career & Academic Index ]",
+  copyrightOwner: "NITISH S",
+  footerColophon: "Chennai, TN / Built with Astro + IBM Plex Mono",
   nav: [
     { href: "/projects/", label: "Work", key: "W" },
     { href: "/about/", label: "About", key: "A" },
   ],
   tickerItems: [
-    { key: "FOCUS", value: "DISTRIBUTED SYSTEMS" },
-    { key: "STACK", value: "GO / RUST / TYPESCRIPT" },
-    { key: "STATUS", value: "OPEN TO COLLABORATION" },
-    { key: "LOCATION", value: "SAN FRANCISCO" },
-    { key: "METHOD", value: "MEASURE FIRST" },
+    { key: "LOCATION", value: "CHENNAI, TN" },
+    { key: "DEGREE", value: "B.E. CSE (2029)" },
+    { key: "STACK", value: "PYTHON / JAVA / C++ / JS" },
+    { key: "AWARD", value: "2ND PRIZE VIT CHENNAI" },
+    { key: "STATUS", value: "OPEN TO INTERNSHIPS" },
   ],
   capabilities: [
     {
       ref: "01",
-      title: "Backend & Storage",
+      title: "Web Development",
       detail:
-        "Consensus protocols, log-structured storage engines, and low-latency RPC services in Go and Rust.",
+        "Designing and shipping responsive portfolio websites, project galleries, and interactive frontends using JavaScript, HTML, and CSS.",
     },
     {
       ref: "02",
-      title: "Developer Tooling",
+      title: "Software & AI Innovation",
       detail:
-        "Fast CLIs, static analyzers, local-first search indexes, and deterministic build pipelines.",
+        "Building practical solutions in Python, Java, C++, and C, including AI-driven tools for educational quality and accessibility.",
     },
     {
       ref: "03",
-      title: "Interface Architecture",
+      title: "Cloud, IoT & Embedded",
       detail:
-        "Keyboard-first web applications, token-driven design systems, and accessible data-dense views.",
+        "Certified in NPTEL Cloud Computing, IIT Madras Electronics & Embedded Systems, and hands-on Robotics and IoT internships.",
     },
   ],
   experience: [
     {
-      period: "2024 - PRESENT",
-      role: "Senior Systems Engineer",
-      company: "Northstar Compute",
-      focus: "Engineering",
-      summary: "Led storage engine replication and cluster observability tooling.",
+      period: "JUL 2026 - NOW",
+      role: "Freelance Portfolio Website Developer",
+      company: "Freelance Web Development",
+      focus: "Web",
+      summary:
+        "Designed and developed customized, responsive student portfolio websites with project galleries, contact forms, and performance testing.",
     },
     {
-      period: "2022 - 2024",
-      role: "Software Engineer",
-      company: "Vektor Labs",
-      focus: "Engineering",
-      summary: "Built real-time telemetry ingestion and TypeScript SDKs.",
+      period: "MAR 2026",
+      role: "Idea-thon Participant & Project Creator",
+      company: "VIT Chennai (Quality Week 2026)",
+      focus: "AI / Innovation",
+      summary:
+        "Developed an AI-based solution for personalized learning support; won 2nd Prize (recognized by IQAC and School of Electrical Engineering).",
     },
     {
-      period: "2020 - 2022",
-      role: "Backend Engineer",
-      company: "Gridline Systems",
-      focus: "Engineering",
-      summary: "Maintained high-throughput API gateways and internal deployment CLIs.",
+      period: "2025 - 2029",
+      role: "B.E. Computer Science & Engineering",
+      company: "Tagore Engineering College",
+      focus: "Education",
+      summary:
+        "Undergraduate CSE student following Higher Secondary at Prince Matriculation Higher Secondary School (2025).",
     },
   ],
   coreStack: [
-    { name: "Go", highlighted: true },
-    { name: "Rust", highlighted: true },
-    { name: "TypeScript", highlighted: true },
-    { name: "Astro", highlighted: false },
-    { name: "PostgreSQL", highlighted: false },
-    { name: "Linux", highlighted: false },
-    { name: "Docker", highlighted: false },
-    { name: "WebSockets", highlighted: false },
+    { name: "Python", highlighted: true },
+    { name: "Java", highlighted: true },
+    { name: "C++", highlighted: true },
+    { name: "JavaScript", highlighted: true },
+    { name: "C", highlighted: false },
+    { name: "HTML", highlighted: false },
+    { name: "MySQL", highlighted: false },
+    { name: "MongoDB", highlighted: false },
+    { name: "Git", highlighted: false },
+    { name: "VS Code", highlighted: false },
   ],
   socials: [
-    { label: "GitHub", href: "https://github.com/example" },
-    { label: "LinkedIn", href: "https://linkedin.com/in/example" },
-    { label: "X", href: "https://x.com/example" },
-    { label: "Contact", href: "https://example.dev/contact" },
+    { label: "GitHub", href: "https://github.com/Sargonitish" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/nitish-ping-perfect" },
+    { label: "Portfolio", href: "http://nitishportfolio.xo.je/" },
   ],
 };
 
 const SEED_PROJECTS: Omit<ProjectRecord, "updatedAt">[] = [
   {
-    id: "distributed-kv-store",
-    title: "RaftKV: Embedded Distributed Key-Value Store",
+    id: "ai-quality-education",
+    title: "AI for Quality Education: Personalized Learning Solution",
     year: "2026",
-    date: "2026-08-14",
-    role: "Lead Author",
+    date: "2026-03-15",
+    role: "Project Creator",
     summary:
-      "A linearizable key-value engine in Go implementing Raft consensus, log compaction, and zero-copy WAL snapshots.",
-    tags: ["go", "distributed-systems", "raft", "storage"],
+      "An AI-driven educational accessibility and personalized learning concept awarded 2nd Prize at VIT Chennai Quality Week 2026.",
+    tags: ["ai", "python", "education", "research"],
     featured: true,
-    repoUrl: "https://github.com/example/raftkv",
+    repoUrl: "https://github.com/Sargonitish",
     liveUrl: null,
     draft: false,
     bodyMd: `## Overview
 
-RaftKV is a compact, embeddable key-value store designed for services that need strong consistency without operating an external coordination cluster. Each node persists state to a write-ahead log (WAL) with CRC32 framing and periodic snapshot compaction.
+Developed an AI-based solution aimed at improving educational quality, accessibility, and personalized learning support for students. Presented to an expert panel during **Quality Week 2026** at **VIT Chennai**.
 
-## Architecture
+## Responsibilities
 
-1. **Consensus Layer**: Implements leader election, pre-vote extensions to avoid disruptive rejoins, and pipelined \`AppendEntries\` RPCs.
-2. **Storage Engine**: Uses an in-memory B-tree index backed by an append-only segment file for predictable tail latency.
-3. **Read Path**: Supports linearizable reads via \`ReadIndex\` heartbeats, avoiding disk writes on read-heavy workloads.
+- Analyzed core challenges in student learning engagement and accessibility.
+- Designed AI-driven features tailored for personalized learning support.
+- Researched practical applications of AI in education and prepared full project documentation and presentation materials.
 
-## Benchmarks
+## Recognition & Impact
 
-Tested across a 3-node local cluster with 256-byte payloads:
-
-| Operation | Throughput | p99 Latency |
-| --- | --- | --- |
-| Sequential Write | 48,200 ops/s | 2.4 ms |
-| Linearizable Read | 112,000 ops/s | 0.9 ms |
-| Snapshot Recovery (1M keys) | 1.8 s | N/A |
-
-## Key Takeaways
-
-Separating transport framing from the state machine made deterministic simulation testing straightforward. Every network partition scenario in the test suite runs in-memory in under four seconds.`,
+- **2nd Prize** in the Idea-thon: AI for Quality Education.
+- Recognized by **IQAC** and the **School of Electrical Engineering**, VIT Chennai.`,
   },
   {
-    id: "neural-search-cli",
-    title: "Sift: Local Semantic Code Search CLI",
+    id: "freelance-student-portfolios",
+    title: "Student Portfolio Websites: Freelance Web Development",
     year: "2026",
-    date: "2026-05-02",
-    role: "Creator",
+    date: "2026-07-01",
+    role: "Freelance Developer",
     summary:
-      "A single-binary Rust CLI that indexes repositories with tree-sitter and hybrid BM25 + quantized vector scoring.",
-    tags: ["rust", "cli", "search", "tree-sitter"],
+      "Custom, responsive portfolio websites built for students to showcase academic projects, technical skills, and achievements.",
+    tags: ["javascript", "html", "web", "ui"],
     featured: false,
-    repoUrl: "https://github.com/example/sift",
-    liveUrl: null,
-    draft: false,
-    bodyMd: `## Problem
-
-Searching unfamiliar codebases with literal regex falls short when symbol names differ from domain concepts. Cloud-hosted code search tools solve this, but introduce latency and privacy trade-offs.
-
-## Solution
-
-Sift parses source files locally using \`tree-sitter\` to extract function, struct, and module boundaries rather than naive fixed-size line chunks. It combines:
-
-- **Exact & fuzzy BM25** over identifiers and comments
-- **Int8-quantized embeddings** stored in a memory-mapped index
-- **Reciprocal Rank Fusion** to merge lexical and semantic results in under 25 ms
-
-## Usage
-
-\`\`\`bash
-sift index .
-sift query "retry backoff on connection reset"
-\`\`\`
-
-The resulting index occupies roughly 12% of the raw repository size and updates incrementally via file modification timestamps.`,
-  },
-  {
-    id: "realtime-telemetry-ui",
-    title: "PulseGrid: High-Density Telemetry Viewer",
-    year: "2025",
-    date: "2025-11-18",
-    role: "Frontend & Protocol",
-    summary:
-      "A browser-based observability console rendering 60fps WebSocket metric streams on HTML5 Canvas without DOM bloat.",
-    tags: ["typescript", "canvas", "websockets", "ui"],
-    featured: false,
-    repoUrl: "https://github.com/example/pulsegrid",
-    liveUrl: "https://example.dev/pulsegrid",
+    repoUrl: "https://github.com/Sargonitish",
+    liveUrl: "http://nitishportfolio.xo.je/",
     draft: false,
     bodyMd: `## Overview
 
-Traditional dashboard libraries struggle when displaying dozens of live 100 ms metric streams simultaneously. PulseGrid replaces SVG chart nodes with a custom 2D Canvas renderer and ring-buffer state store.
+Designed, customized, and delivered multiple portfolio websites for students to strengthen their online presence for internships and placement opportunities.
 
-## Engineering Details
+## Key Deliverables
 
-- **Ring Buffers**: Pre-allocated \`Float64Array\` buffers prevent garbage-collection pauses during continuous streaming.
-- **Binary Framing**: Metrics arrive over WebSockets as packed binary frames, cutting payload overhead by 68% compared to JSON.
-- **Keyboard Navigation**: Full vim-style pane switching, scrub cursor, and time-window zooming without touching the mouse.`,
+- **Custom Layouts**: Tailored website structure and design to individual client requirements.
+- **Interactive Features**: Integrated contact forms, project galleries, and social media links.
+- **Quality & Maintenance**: Tested for performance, usability, and cross-browser compatibility, with ongoing updates based on client feedback.`,
   },
   {
-    id: "static-site-compiler",
-    title: "Monolith: Zero-Config Static Site Compiler",
-    year: "2025",
-    date: "2025-07-09",
-    role: "Author",
+    id: "robotics-iot-embedded",
+    title: "Robotics, IoT & Embedded Systems Foundations",
+    year: "2026",
+    date: "2026-02-10",
+    role: "Intern & Certified",
     summary:
-      "A minimal Markdown-to-HTML compiler with content hashing, RSS generation, and sub-second incremental rebuilds.",
-    tags: ["typescript", "compiler", "markdown", "web"],
+      "Hands-on Robotics, IoT, and Future Frontiers internships at St. Joseph's Institute of Technology paired with IIT Madras electronics certifications.",
+    tags: ["iot", "robotics", "c", "embedded"],
     featured: false,
-    repoUrl: "https://github.com/example/monolith",
+    repoUrl: null,
     liveUrl: null,
     draft: false,
-    bodyMd: `## Motivation
+    bodyMd: `## Internships
 
-Built as an exercise in keeping static publishing pipelines small, inspectable, and free of complex plugin graphs.
+- **Robotics and IoT Internship**: St. Joseph's Institute of Technology.
+- **Future Frontiers (The Science of Tomorrow) Internship**: St. Joseph's Institute of Technology.
 
-## Features
+## Certifications
 
-- **Incremental Graph**: Tracks template-to-content dependencies so editing one post rebuilds only that route and its index.
-- **Strict Typography**: Automatically normalizes code blocks, lazy-loads images, and generates clean semantic HTML.
-- **Zero Runtime JS**: Outputs pure HTML and CSS unless a page explicitly opts into an interactive island.`,
+- **Foundations of Electronics**: IIT Madras (Centre for Outreach and Digital Education), 2023.
+- **Basics of Electronics and Embedded Systems**: IIT Madras, 2026.`,
+  },
+  {
+    id: "competitions-certifications-log",
+    title: "Competitions, CTFs & Cloud Certifications",
+    year: "2026",
+    date: "2026-01-20",
+    role: "Participant & Certified",
+    summary:
+      "Index of technical symposiums, CTFs at VIT Chennai ACM, Kurukshetra'26 events, NPTEL Cloud Computing, and Pearson MePro Level 6.",
+    tags: ["cloud", "ctf", "symposium", "certifications"],
+    featured: false,
+    repoUrl: "https://github.com/Sargonitish",
+    liveUrl: null,
+    draft: false,
+    bodyMd: `## Certifications
+
+- **NPTEL Cloud Computing Certification**: NPTEL
+- **MePro Level 6 English Proficiency Program**: Pearson
+- **Basics of Electronics and Embedded Systems**: IIT Madras (2026)
+- **Foundations of Electronics**: IIT Madras CODE (2023)
+
+## Competitions & Events
+
+- **2nd Prize, Idea-thon: AI for Quality Education**: Quality Week 2026, VIT Chennai
+- **Server Surfers CTF Competition**: VIT Chennai ACM Student Chapter
+- **Kaspersky Interaction Protection Simulation (KIPS)**: VIT Chennai ACM Student Chapter
+- **OSPC, Poster Making & Ultimate Line Tracer**: Kurukshetra'26, College of Engineering Guindy
+- **ZORPHIX Techno-Management Symposium**: Chennai Institute of Technology
+- **Tehnisys Web Application**: Sai Ram Engineering College
+- **Ideathon & Futuristic Expo 2K26**: Tagore Engineering College`,
   },
 ];
 
