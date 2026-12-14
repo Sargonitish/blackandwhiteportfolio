@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createClient, type Client } from "@libsql/client";
+import type { Client } from "@libsql/client";
 import { getCached, invalidatePublicCache, setCached } from "./cache";
 import { sanitizeUrl } from "./validation";
 
@@ -330,25 +330,29 @@ let clientInstance: Client | null = null;
 let initializedTarget: string | null = null;
 let initPromise: Promise<void> | null = null;
 
-function resolveDbConfig(): { target: string; authToken?: string } {
+function resolveDbConfig(): { target: string; authToken?: string; isRemote: boolean } {
   const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
   if (tursoUrl) {
     return {
       target: tursoUrl,
       authToken: process.env.TURSO_AUTH_TOKEN?.trim(),
+      isRemote: true,
     };
+  }
+  if (process.env.VERCEL) {
+    throw new Error("TURSO_DATABASE_URL is missing in Vercel Environment Variables.");
   }
   const localPath =
     process.env.PORTFOLIO_DB_PATH || path.join(process.cwd(), "data", "portfolio.db");
   fs.mkdirSync(path.dirname(localPath), { recursive: true });
-  return { target: `file:${localPath}` };
+  return { target: `file:${localPath}`, isRemote: false };
 }
 
 async function getDb(): Promise<Client> {
   const cfg = resolveDbConfig();
-  if (clientInstance && initializedTarget === cfg.target && initPromise) {
+  if (initializedTarget === cfg.target && initPromise) {
     await initPromise;
-    return clientInstance;
+    return clientInstance!;
   }
 
   if (clientInstance) {
@@ -357,14 +361,18 @@ async function getDb(): Promise<Client> {
     initPromise = null;
   }
 
-  const client = createClient({
-    url: cfg.target,
-    authToken: cfg.authToken,
-  });
-  clientInstance = client;
   initializedTarget = cfg.target;
-
   initPromise = (async () => {
+    const { createClient } = cfg.isRemote
+      ? await import("@libsql/client/web")
+      : await import("@libsql/client");
+
+    const client = createClient({
+      url: cfg.target,
+      authToken: cfg.authToken,
+    });
+    clientInstance = client;
+
     await client.execute("PRAGMA foreign_keys = ON;");
     await client.executeMultiple(`
       CREATE TABLE IF NOT EXISTS site_settings (
@@ -439,7 +447,7 @@ async function getDb(): Promise<Client> {
     const hasSettings = await client.execute("SELECT 1 FROM site_settings WHERE key = 'main'");
     if (hasSettings.rows.length === 0) {
       await client.execute({
-        sql: "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)",
+        sql: "INSERT OR IGNORE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)",
         args: ["main", JSON.stringify(DEFAULT_SITE_SETTINGS), now],
       });
     }
@@ -448,7 +456,7 @@ async function getDb(): Promise<Client> {
     if (Number(projectCount.rows[0]?.c ?? 0) === 0) {
       for (const p of SEED_PROJECTS) {
         await client.execute({
-          sql: `INSERT INTO projects (
+          sql: `INSERT OR IGNORE INTO projects (
             id, title, year, date, role, summary, tags, featured, repo_url, live_url, draft, body_md, updated_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
@@ -472,7 +480,7 @@ async function getDb(): Promise<Client> {
   })();
 
   await initPromise;
-  return client;
+  return clientInstance!;
 }
 
 function mapProjectRow(row: Record<string, unknown>): ProjectRecord {
