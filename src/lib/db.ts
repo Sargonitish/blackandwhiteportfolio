@@ -435,12 +435,32 @@ async function getDb(): Promise<Client> {
     `);
 
     const now = new Date().toISOString();
-    const hasSettings = await client.execute("SELECT 1 FROM site_settings WHERE key = 'main'");
+    const hasSettings = await client.execute("SELECT value FROM site_settings WHERE key = 'main'");
+    let isLegacyPlaceholder = false;
     if (hasSettings.rows.length === 0) {
       await client.execute({
         sql: "INSERT OR IGNORE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)",
         args: ["main", JSON.stringify(DEFAULT_SITE_SETTINGS), now],
       });
+    } else {
+      try {
+        const parsed = JSON.parse(String(hasSettings.rows[0]?.value ?? "{}"));
+        if (parsed.brand === "ALEX MERCER") {
+          isLegacyPlaceholder = true;
+          await client.execute({
+            sql: "UPDATE site_settings SET value = ?, updated_at = ? WHERE key = 'main'",
+            args: [JSON.stringify(DEFAULT_SITE_SETTINGS), now],
+          });
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+
+    if (isLegacyPlaceholder) {
+      await client.execute(
+        "DELETE FROM projects WHERE id IN ('distributed-kv-store', 'neural-search-cli', 'realtime-telemetry-ui', 'static-site-compiler')",
+      );
     }
 
     const projectCount = await client.execute("SELECT COUNT(*) as c FROM projects");
