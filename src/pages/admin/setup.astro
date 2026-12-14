@@ -1,0 +1,162 @@
+---
+import Base from "../../layouts/Base.astro";
+import { generateTotpEnrollment, isSetupEnabled } from "../../lib/auth";
+import { hasAdminUser } from "../../lib/db";
+
+const setupEnabled = isSetupEnabled();
+const adminExists = await hasAdminUser();
+
+let enrollment: { secretBase32: string; otpauthUri: string; qrSvg: string } | null = null;
+if (setupEnabled && !adminExists) {
+  enrollment = await generateTotpEnrollment("admin", "Portfolio Admin");
+}
+---
+
+<Base title="Admin Setup" description="Initial admin enrollment with Google Authenticator.">
+  <div class="slab">
+    <span class="slash">/</span> Admin Setup
+    <span class="count">[ One-Time Initialization ]</span>
+  </div>
+
+  <section class="admin-wrap">
+    {
+      !setupEnabled ? (
+        <div class="notice error">
+          Setup is disabled. Set the SETUP_TOKEN environment variable (minimum 8 characters) and
+          restart the server to enable initial admin creation.
+        </div>
+      ) : adminExists ? (
+        <div class="notice">
+          An admin account already exists. <a href="/admin/login/" style="text-decoration: underline;">Proceed to Login -></a>
+        </div>
+      ) : (
+        enrollment && (
+          <>
+            <h1>Initialize Admin & 2FA</h1>
+            <p class="admin-sub">
+              Create your administrator account and scan the QR code below with Google
+              Authenticator.
+            </p>
+
+            <div id="setup-alert" class="notice" style="display: none;" role="alert" />
+
+            <form id="setup-form" class="form-grid">
+              <div class="field full">
+                <label for="setupToken">Setup Token (from SETUP_TOKEN env)</label>
+                <input id="setupToken" name="setupToken" type="password" required autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <label for="username">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  minlength="3"
+                  maxlength="64"
+                  required
+                  autocomplete="username"
+                />
+              </div>
+
+              <div class="field">
+                <label for="password">Password (min 10 characters)</label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  minlength="10"
+                  required
+                  autocomplete="new-password"
+                />
+              </div>
+
+              <div class="field full">
+                <label>Google Authenticator QR Code</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+                  <div class="qr-box" set:html={enrollment.qrSvg} />
+                  <div>
+                    <p class="admin-sub" style="margin-bottom: 8px;">
+                      Manual entry key (Base32):
+                    </p>
+                    <code style="font-family: var(--font-m); font-size: 0.875rem; padding: 6px 10px; border: 1px solid var(--ink); display: inline-block;">
+                      {enrollment.secretBase32}
+                    </code>
+                  </div>
+                </div>
+              </div>
+
+              <input type="hidden" name="secretBase32" value={enrollment.secretBase32} />
+
+              <div class="field">
+                <label for="totpCode">6-Digit Authenticator Code</label>
+                <input
+                  id="totpCode"
+                  name="totpCode"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  placeholder="123456"
+                  required
+                  autocomplete="one-time-code"
+                />
+              </div>
+
+              <div class="field full">
+                <button type="submit" class="btn-primary">
+                  Complete Setup & Generate Recovery Codes ->
+                </button>
+              </div>
+            </form>
+
+            <div id="recovery-panel" style="display: none; margin-top: 24px;">
+              <div class="notice">
+                Admin account created. Save these one-time recovery codes in a secure password
+                manager. They will not be shown again.
+              </div>
+              <div id="recovery-grid" class="recovery-grid" />
+              <a class="btn-primary" href="/admin/">Enter Admin Dashboard -></a>
+            </div>
+
+            <script>
+              const form = document.getElementById("setup-form") as HTMLFormElement | null;
+              const alertBox = document.getElementById("setup-alert");
+              const recoveryPanel = document.getElementById("recovery-panel");
+              const recoveryGrid = document.getElementById("recovery-grid");
+
+              form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (!alertBox) return;
+                alertBox.style.display = "none";
+                alertBox.classList.remove("error");
+
+                const data = Object.fromEntries(new FormData(form).entries());
+                const res = await fetch("/api/auth/setup/", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(data),
+                });
+                const json = await res.json();
+
+                if (!res.ok) {
+                  alertBox.textContent = json.error || "Setup failed.";
+                  alertBox.classList.add("error");
+                  alertBox.style.display = "block";
+                  return;
+                }
+
+                form.style.display = "none";
+                if (recoveryPanel && recoveryGrid && Array.isArray(json.recoveryCodes)) {
+                  recoveryGrid.innerHTML = json.recoveryCodes
+                    .map((c: string) => `<div class="recovery-code">${c}</div>`)
+                    .join("");
+                  recoveryPanel.style.display = "block";
+                }
+              });
+            </script>
+          </>
+        )
+      )
+    }
+  </section>
+</Base>

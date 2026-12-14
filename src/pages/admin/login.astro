@@ -1,0 +1,93 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getAuthenticatedSession } from "../../lib/auth";
+import { hasAdminUser } from "../../lib/db";
+
+const session = await getAuthenticatedSession(Astro.cookies);
+if (session) {
+  return Astro.redirect("/admin/", 302);
+}
+
+const adminExists = await hasAdminUser();
+if (!adminExists) {
+  return Astro.redirect("/admin/setup/", 302);
+}
+---
+
+<Base title="Admin Login" description="Sign in to portfolio administration.">
+  <div class="slab">
+    <span class="slash">/</span> Admin Login
+    <span class="count">[ Password + 2FA Required ]</span>
+  </div>
+
+  <section class="admin-wrap">
+    <h1>Sign In</h1>
+    <p class="admin-sub">
+      Enter your username, password, and 6-digit Google Authenticator code (or a one-time recovery
+      code).
+    </p>
+
+    <div id="login-alert" class="notice error" style="display: none;" role="alert" />
+
+    <form id="login-form" class="form-grid" style="max-width: 560px;">
+      <div class="field full">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autocomplete="username" />
+      </div>
+
+      <div class="field full">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          autocomplete="current-password"
+        />
+      </div>
+
+      <div class="field full">
+        <label for="code">Google Authenticator or Recovery Code</label>
+        <input
+          id="code"
+          name="code"
+          type="text"
+          placeholder="123456 or XXXX-XXXX-XXXX"
+          required
+          autocomplete="one-time-code"
+        />
+      </div>
+
+      <div class="field full">
+        <button type="submit" class="btn-primary">Sign In -></button>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    const form = document.getElementById("login-form") as HTMLFormElement | null;
+    const alertBox = document.getElementById("login-alert");
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!alertBox) return;
+      alertBox.style.display = "none";
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch("/api/auth/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        alertBox.textContent = json.error || "Sign in failed.";
+        alertBox.style.display = "block";
+        return;
+      }
+
+      window.location.href = "/admin/";
+    });
+  </script>
+</Base>

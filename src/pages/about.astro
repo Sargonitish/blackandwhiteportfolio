@@ -1,32 +1,33 @@
 ---
 import Base from "../layouts/Base.astro";
-import { siteConfig } from "../data/site";
+import { getCacheVersion } from "../lib/cache";
+import { getSiteSettings } from "../lib/db";
+
+const site = await getSiteSettings();
+Astro.response.headers.set("Cache-Control", "public, max-age=60, must-revalidate");
+Astro.response.headers.set("ETag", `"about-v${getCacheVersion()}"`);
 ---
 
-<Base title="About" description={`About ${siteConfig.brand}: background, experience, and contact.`}>
+<Base
+  title="About"
+  description={`About ${site.brand}: background, experience, and contact.`}
+  settings={site}
+>
   <div class="slab">
     <span class="slash">/</span> About
-    <span class="count">[ {siteConfig.location} ]</span>
+    <span class="count">[ {site.location} ]</span>
   </div>
 
   <section class="page-body">
-    <h1>{siteConfig.role}</h1>
+    <h1>{site.aboutHeading}</h1>
     <div class="prose">
-      <p>
-        I build reliable backend systems, developer tools, and uncluttered web
-        interfaces. My work prioritizes predictable latency, readable architecture,
-        and minimal runtime overhead.
-      </p>
-      <p>
-        {siteConfig.availability}. Feel free to reach out by email or inspect my
-        open-source repositories below.
-      </p>
+      {site.aboutBioParagraphs.map((para) => <p>{para}</p>)}
     </div>
   </section>
 
   <div class="slab">
-    <span class="slash">/</span> Experience
-    <span class="count">[ Career Index ]</span>
+    <span class="slash">/</span> {site.experienceLabel}
+    <span class="count">{site.experienceSubLabel}</span>
   </div>
   <div class="index-head">
     <div>/ Period</div>
@@ -35,14 +36,14 @@ import { siteConfig } from "../data/site";
     <div></div>
   </div>
   {
-    siteConfig.experience.map((item) => (
+    site.experience.map((item) => (
       <div class="row">
         <div class="date">{item.period}</div>
         <div class="name">
           {item.role} ({item.company})
           <small>{item.summary}</small>
         </div>
-        <div class="topic">Engineering</div>
+        <div class="topic">{item.focus}</div>
         <div class="goto"></div>
       </div>
     ))
@@ -52,21 +53,18 @@ import { siteConfig } from "../data/site";
     <div class="about-col">
       <h2>Core Stack</h2>
       <div class="chips">
-        <span class="chip fill">Go</span>
-        <span class="chip fill">Rust</span>
-        <span class="chip fill">TypeScript</span>
-        <span class="chip">Astro</span>
-        <span class="chip">PostgreSQL</span>
-        <span class="chip">Linux</span>
-        <span class="chip">Docker</span>
-        <span class="chip">WebSockets</span>
+        {
+          site.coreStack.map((tech) => (
+            <span class={tech.highlighted ? "chip fill" : "chip"}>{tech.name}</span>
+          ))
+        }
       </div>
     </div>
     <div class="about-col">
       <h2>Contact & Links</h2>
       <div class="contact-list">
         {
-          siteConfig.socials.map((s) => (
+          site.socials.map((s) => (
             <a
               href={s.href}
               target={s.href.startsWith("http") ? "_blank" : undefined}

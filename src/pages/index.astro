@@ -1,25 +1,29 @@
 ---
-import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { siteConfig } from "../data/site";
+import { getCacheVersion } from "../lib/cache";
+import { getProjects, getSiteSettings } from "../lib/db";
 
-const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-);
+const [site, projects] = await Promise.all([
+  getSiteSettings(),
+  getProjects(false),
+]);
 
-const featured = projects.find((p) => p.data.featured) ?? projects[0];
+Astro.response.headers.set("Cache-Control", "public, max-age=60, must-revalidate");
+Astro.response.headers.set("ETag", `"home-v${getCacheVersion()}"`);
+
+const featured = projects.find((p) => p.featured) ?? projects[0];
 const rest = projects.filter((p) => p.id !== featured?.id);
 const total = String(projects.length).padStart(2, "0");
 ---
 
-<Base>
+<Base settings={site}>
   <section class="hero">
-    <p class="eyebrow">{siteConfig.heroEyebrow}</p>
-    <h1>{siteConfig.heroHeadline}</h1>
-    <p class="lead">{siteConfig.heroSubcopy}</p>
+    <p class="eyebrow">{site.heroEyebrow}</p>
+    <h1>{site.heroHeadline}</h1>
+    <p class="lead">{site.heroSubcopy}</p>
     <div class="hero-actions">
-      <a class="btn-primary" href="/projects/">View Projects -></a>
-      <a class="btn-secondary" href="/about/">About & Contact</a>
+      <a class="btn-primary" href={site.heroPrimaryCtaHref}>{site.heroPrimaryCtaLabel}</a>
+      <a class="btn-secondary" href={site.heroSecondaryCtaHref}>{site.heroSecondaryCtaLabel}</a>
     </div>
   </section>
 
@@ -27,8 +31,8 @@ const total = String(projects.length).padStart(2, "0");
     featured && (
       <>
         <div class="slab">
-          <span class="slash">/</span> Featured Project
-          <span class="count">[ {featured.data.year} / {featured.data.role} ]</span>
+          <span class="slash">/</span> {site.featuredLabel}
+          <span class="count">[ {featured.year} / {featured.role} ]</span>
         </div>
         <section class="feature">
           <div class="feature-fig">
@@ -41,15 +45,15 @@ const total = String(projects.length).padStart(2, "0");
           <div class="feature-body">
             <div>
               <h2>
-                <a href={`/projects/${featured.id}/`}>{featured.data.title}</a>
+                <a href={`/projects/${featured.id}/`}>{featured.title}</a>
               </h2>
               <p class="sum" style="margin-top: 12px;">
-                SUMMARY: {featured.data.summary}
+                SUMMARY: {featured.summary}
               </p>
             </div>
             <div class="chips">
-              <span class="chip fill">{featured.data.year}</span>
-              {featured.data.tags.slice(0, 4).map((t) => (
+              <span class="chip fill">{featured.year}</span>
+              {featured.tags.slice(0, 4).map((t) => (
                 <span class="chip">{t}</span>
               ))}
             </div>
@@ -66,10 +70,10 @@ const total = String(projects.length).padStart(2, "0");
     <div class="ticker-track">
       {
         [0, 1].map(() =>
-          siteConfig.tickerItems.map(([k, v]) => (
+          site.tickerItems.map((item) => (
             <>
               <span>
-                {k}: <b>{v}</b>
+                {item.key}: <b>{item.value}</b>
               </span>
               <span>/</span>
             </>
@@ -80,7 +84,7 @@ const total = String(projects.length).padStart(2, "0");
   </div>
 
   <div class="slab">
-    <span class="slash">/</span> Selected Work
+    <span class="slash">/</span> {site.selectedWorkLabel}
     <a class="count" href="/projects/">[ View all: {total} -> ]</a>
   </div>
   <div class="index-head">
@@ -92,24 +96,24 @@ const total = String(projects.length).padStart(2, "0");
   {
     rest.slice(0, 4).map((project) => (
       <a class="row" href={`/projects/${project.id}/`}>
-        <div class="date">{project.data.year}</div>
+        <div class="date">{project.year}</div>
         <div class="name">
-          {project.data.title}
-          <small>{project.data.summary}</small>
+          {project.title}
+          <small>{project.summary}</small>
         </div>
-        <div class="topic">{project.data.tags.slice(0, 2).join(", ")}</div>
+        <div class="topic">{project.tags.slice(0, 2).join(", ")}</div>
         <div class="goto">Open -></div>
       </a>
     ))
   }
 
   <div class="slab">
-    <span class="slash">/</span> Capabilities
-    <span class="count">[ Core Disciplines ]</span>
+    <span class="slash">/</span> {site.capabilitiesLabel}
+    <span class="count">{site.capabilitiesSubLabel}</span>
   </div>
   <div class="shelf">
     {
-      siteConfig.capabilities.map((item) => (
+      site.capabilities.map((item) => (
         <div class="paper-card">
           <span class="ref">[ Ref. {item.ref} ]</span>
           <span class="t">{item.title}</span>

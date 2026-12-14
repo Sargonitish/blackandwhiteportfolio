@@ -1,0 +1,168 @@
+---
+import Base from "../../layouts/Base.astro";
+import { generateTotpEnrollment } from "../../lib/auth";
+
+const adminUser = Astro.locals.adminUser;
+if (!adminUser) {
+  return Astro.redirect("/admin/login/", 302);
+}
+
+const nextEnrollment = await generateTotpEnrollment(adminUser.username, "Portfolio Admin");
+---
+
+<Base title="Admin Security" isAdmin={true}>
+  <div class="slab">
+    <span class="slash">/</span> Security
+    <span class="count">[ User: {adminUser.username} ]</span>
+  </div>
+
+  <section class="admin-wrap">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;">
+      <div>
+        <h1>Account Security</h1>
+        <p class="admin-sub" style="margin-bottom: 0;">
+          Changing your password or rotating Google Authenticator 2FA ends all other active
+          sessions.
+        </p>
+      </div>
+      <button id="logout-btn" type="button" class="btn-secondary">Log Out</button>
+    </div>
+
+    <div id="sec-alert" class="notice" style="display: none;" role="alert" />
+
+    <div class="about-grid" style="border: 1px solid var(--ink);">
+      <div class="about-col">
+        <h2>Change Password</h2>
+        <form id="pw-form" class="form-grid">
+          <div class="field full">
+            <label for="pw-current">Current Password</label>
+            <input id="pw-current" name="currentPassword" type="password" required />
+          </div>
+          <div class="field full">
+            <label for="pw-new">New Password (min 10 chars)</label>
+            <input id="pw-new" name="newPassword" type="password" minlength="10" required />
+          </div>
+          <div class="field full">
+            <label for="pw-totp">Current 6-Digit Authenticator Code</label>
+            <input
+              id="pw-totp"
+              name="totpCode"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              required
+            />
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn-primary">Update Password -></button>
+          </div>
+        </form>
+      </div>
+
+      <div class="about-col">
+        <h2>Rotate Google Authenticator 2FA</h2>
+        <form id="totp-form" class="form-grid">
+          <div class="field full">
+            <label>New Authenticator QR Code</label>
+            <div class="qr-box" set:html={nextEnrollment.qrSvg} />
+            <code style="font-family: var(--font-m); font-size: 0.75rem; margin-top: 6px;">
+              {nextEnrollment.secretBase32}
+            </code>
+          </div>
+          <input type="hidden" name="newSecretBase32" value={nextEnrollment.secretBase32} />
+          <div class="field full">
+            <label for="totp-pw">Current Password</label>
+            <input id="totp-pw" name="currentPassword" type="password" required />
+          </div>
+          <div class="field">
+            <label for="totp-old">Current Code or Recovery Code</label>
+            <input
+              id="totp-old"
+              name="currentTotpCode"
+              type="text"
+              placeholder="123456 or XXXX-XXXX-XXXX"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="totp-new">New 6-Digit Code</label>
+            <input
+              id="totp-new"
+              name="newTotpCode"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              required
+            />
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn-primary">Rotate 2FA & Recovery Codes -></button>
+          </div>
+        </form>
+
+        <div id="new-recovery" style="display: none; margin-top: 18px;">
+          <p class="admin-sub" style="margin-bottom: 8px;">New One-Time Recovery Codes:</p>
+          <div id="new-recovery-grid" class="recovery-grid" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const alertBox = document.getElementById("sec-alert");
+    const showNotice = (msg: string, isError = false) => {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.classList.toggle("error", isError);
+      alertBox.style.display = "block";
+    };
+
+    document.getElementById("logout-btn")?.addEventListener("click", async () => {
+      await fetch("/api/auth/logout/", { method: "POST" });
+      window.location.href = "/admin/login/";
+    });
+
+    const pwForm = document.getElementById("pw-form") as HTMLFormElement | null;
+    pwForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(pwForm).entries());
+      const res = await fetch("/api/auth/password/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showNotice(json.error || "Failed to update password.", true);
+        return;
+      }
+      pwForm.reset();
+      showNotice(json.message || "Password updated.");
+    });
+
+    const totpForm = document.getElementById("totp-form") as HTMLFormElement | null;
+    const recWrap = document.getElementById("new-recovery");
+    const recGrid = document.getElementById("new-recovery-grid");
+    totpForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(totpForm).entries());
+      const res = await fetch("/api/auth/totp-rotate/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showNotice(json.error || "Failed to rotate 2FA.", true);
+        return;
+      }
+      showNotice(json.message || "2FA rotated.");
+      if (recWrap && recGrid && Array.isArray(json.recoveryCodes)) {
+        recGrid.innerHTML = json.recoveryCodes
+          .map((c: string) => `<div class="recovery-code">${c}</div>`)
+          .join("");
+        recWrap.style.display = "block";
+      }
+    });
+  </script>
+</Base>

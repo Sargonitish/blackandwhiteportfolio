@@ -1,19 +1,21 @@
 ---
-import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import { getCacheVersion } from "../../lib/cache";
+import { getProjects, getSiteSettings } from "../../lib/db";
 
-const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-);
+const [site, projects] = await Promise.all([
+  getSiteSettings(),
+  getProjects(false),
+]);
 
-const allTags = Array.from(
-  new Set(projects.flatMap((p) => p.data.tags)),
-).sort();
+Astro.response.headers.set("Cache-Control", "public, max-age=60, must-revalidate");
+Astro.response.headers.set("ETag", `"projects-v${getCacheVersion()}"`);
 
+const allTags = Array.from(new Set(projects.flatMap((p) => p.tags))).sort();
 const total = String(projects.length).padStart(2, "0");
 ---
 
-<Base title="Work" description="All engineering projects and case studies.">
+<Base title="Work" description="All engineering projects and case studies." settings={site}>
   <div class="slab">
     <span class="slash">/</span> Work
     <span class="count" id="project-count">[ All projects: {total} ]</span>
@@ -21,22 +23,12 @@ const total = String(projects.length).padStart(2, "0");
 
   <div class="filter-bar" role="group" aria-label="Filter projects by tag">
     <span class="filter-label">Filter:</span>
-    <button
-      type="button"
-      class="chip"
-      data-tag="all"
-      aria-pressed="true"
-    >
+    <button type="button" class="chip" data-tag="all" aria-pressed="true">
       All ({projects.length})
     </button>
     {
       allTags.map((tag) => (
-        <button
-          type="button"
-          class="chip"
-          data-tag={tag}
-          aria-pressed="false"
-        >
+        <button type="button" class="chip" data-tag={tag} aria-pressed="false">
           {tag}
         </button>
       ))
@@ -56,14 +48,14 @@ const total = String(projects.length).padStart(2, "0");
         <a
           class="row"
           href={`/projects/${project.id}/`}
-          data-tags={project.data.tags.join(",")}
+          data-tags={project.tags.join(",")}
         >
-          <div class="date">{project.data.year}</div>
+          <div class="date">{project.year}</div>
           <div class="name">
-            {project.data.title}
-            <small>{project.data.summary}</small>
+            {project.title}
+            <small>{project.summary}</small>
           </div>
-          <div class="topic">{project.data.tags.slice(0, 2).join(", ")}</div>
+          <div class="topic">{project.tags.slice(0, 2).join(", ")}</div>
           <div class="goto">Open -></div>
         </a>
       ))

@@ -1,0 +1,389 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getProjects, getSiteSettings } from "../../lib/db";
+
+const [site, projects] = await Promise.all([
+  getSiteSettings(),
+  getProjects(true),
+]);
+---
+
+<Base title="Admin Dashboard" isAdmin={true} settings={site}>
+  <div class="slab">
+    <span class="slash">/</span> Admin CMS
+    <span class="count">[ Edit Every Site Detail ]</span>
+  </div>
+
+  <section class="admin-wrap">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+      <div>
+        <h1>Portfolio Content Editor</h1>
+        <p class="admin-sub" style="margin-bottom: 0;">
+          Saving updates the database and clears public page cache immediately.
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a class="btn-primary" href="/admin/projects/new/">+ New Project</a>
+        <button id="save-all-top" type="button" class="btn-secondary">Save All Settings</button>
+      </div>
+    </div>
+
+    <div id="cms-alert" class="notice" style="display: none;" role="alert" />
+
+    <div class="slab" style="margin: 20px 0 16px; border-left: 1px solid var(--ink); border-right: 1px solid var(--ink);">
+      <span class="slash">/</span> Projects ({projects.length})
+      <a class="count" href="/admin/projects/new/">[ + Add Project -> ]</a>
+    </div>
+    <div style="border: 1px solid var(--ink); margin-bottom: 28px;">
+      <div class="index-head">
+        <div>/ Year</div>
+        <div>/ Project</div>
+        <div class="h-topic">/ Status</div>
+        <div></div>
+      </div>
+      {
+        projects.map((p) => (
+          <a class="row" href={`/admin/projects/${p.id}/`}>
+            <div class="date">{p.year}</div>
+            <div class="name">
+              {p.title}
+              <small>{p.summary}</small>
+            </div>
+            <div class="topic">
+              {p.draft ? "DRAFT" : p.featured ? "FEATURED" : "PUBLISHED"}
+            </div>
+            <div class="goto">Edit -></div>
+          </a>
+        ))
+      }
+    </div>
+
+    <form id="settings-form" class="form-grid">
+      <div class="field full">
+        <div class="slab" style="border-left: 1px solid var(--ink); border-right: 1px solid var(--ink);">
+          <span class="slash">/</span> Identity, Header & Footer
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="brand">Brand Name</label>
+        <input id="brand" name="brand" type="text" value={site.brand} required />
+      </div>
+      <div class="field">
+        <label for="brandSuffix">Brand Suffix</label>
+        <input id="brandSuffix" name="brandSuffix" type="text" value={site.brandSuffix} />
+      </div>
+      <div class="field">
+        <label for="title">Site Title (Browser Tab)</label>
+        <input id="title" name="title" type="text" value={site.title} required />
+      </div>
+      <div class="field">
+        <label for="role">Role / Discipline</label>
+        <input id="role" name="role" type="text" value={site.role} required />
+      </div>
+      <div class="field">
+        <label for="location">Location</label>
+        <input id="location" name="location" type="text" value={site.location} required />
+      </div>
+      <div class="field">
+        <label for="availability">Availability Note</label>
+        <input id="availability" name="availability" type="text" value={site.availability} />
+      </div>
+      <div class="field full">
+        <label for="description">Meta Description</label>
+        <input id="description" name="description" type="text" value={site.description} required />
+      </div>
+      <div class="field">
+        <label for="copyrightOwner">Footer Copyright Owner</label>
+        <input id="copyrightOwner" name="copyrightOwner" type="text" value={site.copyrightOwner} />
+      </div>
+      <div class="field">
+        <label for="footerColophon">Footer Colophon</label>
+        <input id="footerColophon" name="footerColophon" type="text" value={site.footerColophon} />
+      </div>
+
+      <div class="field full">
+        <div class="slab" style="border-left: 1px solid var(--ink); border-right: 1px solid var(--ink);">
+          <span class="slash">/</span> Hero & Section Headings
+        </div>
+      </div>
+
+      <div class="field full">
+        <label for="heroEyebrow">Hero Eyebrow</label>
+        <input id="heroEyebrow" name="heroEyebrow" type="text" value={site.heroEyebrow} />
+      </div>
+      <div class="field full">
+        <label for="heroHeadline">Hero Headline</label>
+        <input id="heroHeadline" name="heroHeadline" type="text" value={site.heroHeadline} required />
+      </div>
+      <div class="field full">
+        <label for="heroSubcopy">Hero Subcopy</label>
+        <textarea id="heroSubcopy" name="heroSubcopy">{site.heroSubcopy}</textarea>
+      </div>
+      <div class="field">
+        <label for="heroPrimaryCtaLabel">Primary CTA Label</label>
+        <input id="heroPrimaryCtaLabel" name="heroPrimaryCtaLabel" type="text" value={site.heroPrimaryCtaLabel} />
+      </div>
+      <div class="field">
+        <label for="heroPrimaryCtaHref">Primary CTA Path/URL</label>
+        <input id="heroPrimaryCtaHref" name="heroPrimaryCtaHref" type="text" value={site.heroPrimaryCtaHref} />
+      </div>
+      <div class="field">
+        <label for="heroSecondaryCtaLabel">Secondary CTA Label</label>
+        <input id="heroSecondaryCtaLabel" name="heroSecondaryCtaLabel" type="text" value={site.heroSecondaryCtaLabel} />
+      </div>
+      <div class="field">
+        <label for="heroSecondaryCtaHref">Secondary CTA Path/URL</label>
+        <input id="heroSecondaryCtaHref" name="heroSecondaryCtaHref" type="text" value={site.heroSecondaryCtaHref} />
+      </div>
+
+      <div class="field">
+        <label for="featuredLabel">Featured Section Title</label>
+        <input id="featuredLabel" name="featuredLabel" type="text" value={site.featuredLabel} />
+      </div>
+      <div class="field">
+        <label for="selectedWorkLabel">Selected Work Section Title</label>
+        <input id="selectedWorkLabel" name="selectedWorkLabel" type="text" value={site.selectedWorkLabel} />
+      </div>
+      <div class="field">
+        <label for="capabilitiesLabel">Capabilities Section Title</label>
+        <input id="capabilitiesLabel" name="capabilitiesLabel" type="text" value={site.capabilitiesLabel} />
+      </div>
+      <div class="field">
+        <label for="capabilitiesSubLabel">Capabilities Sub-label</label>
+        <input id="capabilitiesSubLabel" name="capabilitiesSubLabel" type="text" value={site.capabilitiesSubLabel} />
+      </div>
+
+      <div class="field full">
+        <div class="slab" style="border-left: 1px solid var(--ink); border-right: 1px solid var(--ink);">
+          <span class="slash">/</span> About Page & Bio
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="aboutHeading">About Heading</label>
+        <input id="aboutHeading" name="aboutHeading" type="text" value={site.aboutHeading} />
+      </div>
+      <div class="field">
+        <label for="experienceLabel">Experience Section Title</label>
+        <input id="experienceLabel" name="experienceLabel" type="text" value={site.experienceLabel} />
+      </div>
+      <div class="field full">
+        <label for="aboutBio">About Bio Paragraphs (separate with blank line)</label>
+        <textarea id="aboutBio" name="aboutBio" style="min-height: 140px;">{site.aboutBioParagraphs.join("\n\n")}</textarea>
+      </div>
+
+      <div class="field full">
+        <div class="slab" style="border-left: 1px solid var(--ink); border-right: 1px solid var(--ink);">
+          <span class="slash">/</span> Ticker, Capabilities, Experience, Stack & Links
+        </div>
+      </div>
+
+      <div class="field full">
+        <label>Ticker Items</label>
+        <div id="ticker-list" class="repeat-list" />
+        <button type="button" class="btn-sm" id="add-ticker" style="align-self: flex-start;">+ Add Ticker Item</button>
+      </div>
+
+      <div class="field full">
+        <label>Capabilities Shelf</label>
+        <div id="cap-list" class="repeat-list" />
+        <button type="button" class="btn-sm" id="add-cap" style="align-self: flex-start;">+ Add Capability</button>
+      </div>
+
+      <div class="field full">
+        <label>Experience Timeline</label>
+        <div id="exp-list" class="repeat-list" />
+        <button type="button" class="btn-sm" id="add-exp" style="align-self: flex-start;">+ Add Experience</button>
+      </div>
+
+      <div class="field full">
+        <label for="coreStackText">Core Stack (one per line; prefix with * for highlighted)</label>
+        <textarea id="coreStackText" name="coreStackText">{site.coreStack.map((s) => (s.highlighted ? `*${s.name}` : s.name)).join("\n")}</textarea>
+      </div>
+
+      <div class="field full">
+        <label>Social & Contact Links (http/https only)</label>
+        <div id="social-list" class="repeat-list" />
+        <button type="button" class="btn-sm" id="add-social" style="align-self: flex-start;">+ Add Link</button>
+      </div>
+
+      <div class="field full">
+        <div class="admin-actions">
+          <button type="submit" class="btn-primary">Save All Settings -></button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <script define:vars={{ initialSite: site }}>
+    const alertBox = document.getElementById("cms-alert");
+    const showNotice = (msg, isError = false) => {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.classList.toggle("error", isError);
+      alertBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const tickerList = document.getElementById("ticker-list");
+    const capList = document.getElementById("cap-list");
+    const expList = document.getElementById("exp-list");
+    const socialList = document.getElementById("social-list");
+
+    const addTickerRow = (item = { key: "", value: "" }) => {
+      const div = document.createElement("div");
+      div.className = "repeat-item";
+      div.style.gridTemplateColumns = "1fr 2fr auto";
+      div.innerHTML = `
+        <input type="text" data-k="key" placeholder="KEY" value="${item.key.replace(/"/g, "&quot;")}" />
+        <input type="text" data-k="value" placeholder="VALUE" value="${item.value.replace(/"/g, "&quot;")}" />
+        <button type="button" class="btn-sm remove-row">Remove</button>
+      `;
+      div.querySelector(".remove-row")?.addEventListener("click", () => div.remove());
+      tickerList?.appendChild(div);
+    };
+
+    const addCapRow = (item = { ref: "04", title: "", detail: "" }) => {
+      const div = document.createElement("div");
+      div.className = "repeat-item";
+      div.innerHTML = `
+        <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 10px;">
+          <input type="text" data-k="ref" placeholder="01" value="${item.ref.replace(/"/g, "&quot;")}" />
+          <input type="text" data-k="title" placeholder="Title" value="${item.title.replace(/"/g, "&quot;")}" />
+          <button type="button" class="btn-sm remove-row">Remove</button>
+        </div>
+        <input type="text" data-k="detail" placeholder="Description" value="${item.detail.replace(/"/g, "&quot;")}" />
+      `;
+      div.querySelector(".remove-row")?.addEventListener("click", () => div.remove());
+      capList?.appendChild(div);
+    };
+
+    const addExpRow = (item = { period: "", role: "", company: "", focus: "Engineering", summary: "" }) => {
+      const div = document.createElement("div");
+      div.className = "repeat-item";
+      div.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px;">
+          <input type="text" data-k="period" placeholder="2024 - PRESENT" value="${item.period.replace(/"/g, "&quot;")}" />
+          <input type="text" data-k="role" placeholder="Role" value="${item.role.replace(/"/g, "&quot;")}" />
+          <input type="text" data-k="company" placeholder="Company" value="${item.company.replace(/"/g, "&quot;")}" />
+          <button type="button" class="btn-sm remove-row">Remove</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 160px 1fr; gap: 10px;">
+          <input type="text" data-k="focus" placeholder="Focus" value="${item.focus.replace(/"/g, "&quot;")}" />
+          <input type="text" data-k="summary" placeholder="Summary" value="${item.summary.replace(/"/g, "&quot;")}" />
+        </div>
+      `;
+      div.querySelector(".remove-row")?.addEventListener("click", () => div.remove());
+      expList?.appendChild(div);
+    };
+
+    const addSocialRow = (item = { label: "", href: "" }) => {
+      const div = document.createElement("div");
+      div.className = "repeat-item";
+      div.style.gridTemplateColumns = "1fr 2fr auto";
+      div.innerHTML = `
+        <input type="text" data-k="label" placeholder="GitHub" value="${item.label.replace(/"/g, "&quot;")}" />
+        <input type="url" data-k="href" placeholder="https://..." value="${item.href.replace(/"/g, "&quot;")}" />
+        <button type="button" class="btn-sm remove-row">Remove</button>
+      `;
+      div.querySelector(".remove-row")?.addEventListener("click", () => div.remove());
+      socialList?.appendChild(div);
+    };
+
+    (initialSite.tickerItems || []).forEach(addTickerRow);
+    (initialSite.capabilities || []).forEach(addCapRow);
+    (initialSite.experience || []).forEach(addExpRow);
+    (initialSite.socials || []).forEach(addSocialRow);
+
+    document.getElementById("add-ticker")?.addEventListener("click", () => addTickerRow());
+    document.getElementById("add-cap")?.addEventListener("click", () => addCapRow());
+    document.getElementById("add-exp")?.addEventListener("click", () => addExpRow());
+    document.getElementById("add-social")?.addEventListener("click", () => addSocialRow());
+
+    const readRows = (container, keys) => {
+      if (!container) return [];
+      return Array.from(container.querySelectorAll(".repeat-item")).map((row) => {
+        const obj = {};
+        keys.forEach((k) => {
+          const el = row.querySelector(`[data-k="${k}"]`);
+          obj[k] = el ? el.value.trim() : "";
+        });
+        return obj;
+      });
+    };
+
+    const form = document.getElementById("settings-form");
+    const submitSettings = async () => {
+      if (!form) return;
+      const fd = new FormData(form);
+
+      const coreStack = String(fd.get("coreStackText") || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) =>
+          line.startsWith("*")
+            ? { name: line.slice(1).trim(), highlighted: true }
+            : { name: line, highlighted: false },
+        );
+
+      const aboutBioParagraphs = String(fd.get("aboutBio") || "")
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+      const payload = {
+        ...initialSite,
+        brand: String(fd.get("brand") || ""),
+        brandSuffix: String(fd.get("brandSuffix") || ""),
+        title: String(fd.get("title") || ""),
+        role: String(fd.get("role") || ""),
+        location: String(fd.get("location") || ""),
+        availability: String(fd.get("availability") || ""),
+        description: String(fd.get("description") || ""),
+        copyrightOwner: String(fd.get("copyrightOwner") || ""),
+        footerColophon: String(fd.get("footerColophon") || ""),
+        heroEyebrow: String(fd.get("heroEyebrow") || ""),
+        heroHeadline: String(fd.get("heroHeadline") || ""),
+        heroSubcopy: String(fd.get("heroSubcopy") || ""),
+        heroPrimaryCtaLabel: String(fd.get("heroPrimaryCtaLabel") || ""),
+        heroPrimaryCtaHref: String(fd.get("heroPrimaryCtaHref") || ""),
+        heroSecondaryCtaLabel: String(fd.get("heroSecondaryCtaLabel") || ""),
+        heroSecondaryCtaHref: String(fd.get("heroSecondaryCtaHref") || ""),
+        featuredLabel: String(fd.get("featuredLabel") || ""),
+        selectedWorkLabel: String(fd.get("selectedWorkLabel") || ""),
+        capabilitiesLabel: String(fd.get("capabilitiesLabel") || ""),
+        capabilitiesSubLabel: String(fd.get("capabilitiesSubLabel") || ""),
+        aboutHeading: String(fd.get("aboutHeading") || ""),
+        experienceLabel: String(fd.get("experienceLabel") || ""),
+        aboutBioParagraphs,
+        tickerItems: readRows(tickerList, ["key", "value"]).filter((x) => x.key && x.value),
+        capabilities: readRows(capList, ["ref", "title", "detail"]).filter((x) => x.title),
+        experience: readRows(expList, ["period", "role", "company", "focus", "summary"]).filter(
+          (x) => x.role,
+        ),
+        coreStack,
+        socials: readRows(socialList, ["label", "href"]).filter((x) => x.label && x.href),
+      };
+
+      const res = await fetch("/api/admin/settings/", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showNotice(json.error || "Failed to save settings.", true);
+        return;
+      }
+      showNotice("All site settings saved and public cache cleared.");
+    };
+
+    form?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitSettings();
+    });
+    document.getElementById("save-all-top")?.addEventListener("click", submitSettings);
+  </script>
+</Base>

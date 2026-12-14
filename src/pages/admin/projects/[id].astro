@@ -1,0 +1,169 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { getProjectById } from "../../../lib/db";
+
+const id = (Astro.params.id ?? "").replace(/\/+$/, "");
+const project = await getProjectById(id, true);
+
+if (!project) {
+  return Astro.redirect("/admin/", 302);
+}
+---
+
+<Base title={`Edit: ${project.title}`} isAdmin={true}>
+  <div class="slab">
+    <span class="slash">/</span> Edit Project
+    <a class="count" href="/admin/">[ Back to Dashboard -> ]</a>
+  </div>
+
+  <section class="admin-wrap">
+    <h1>{project.title}</h1>
+    <p class="admin-sub">Slug: <code>{project.id}</code></p>
+    <div id="proj-alert" class="notice" style="display: none;" role="alert" />
+
+    <form id="proj-form" class="form-grid" data-id={project.id}>
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" value={project.title} required />
+      </div>
+      <div class="field">
+        <label for="year">Year</label>
+        <input id="year" name="year" type="text" value={project.year} required />
+      </div>
+      <div class="field">
+        <label for="date">Sort Date</label>
+        <input id="date" name="date" type="date" value={project.date} required />
+      </div>
+      <div class="field">
+        <label for="role">Role</label>
+        <input id="role" name="role" type="text" value={project.role} required />
+      </div>
+      <div class="field full">
+        <label for="tags">Tags (comma separated)</label>
+        <input id="tags" name="tags" type="text" value={project.tags.join(", ")} />
+      </div>
+      <div class="field full">
+        <label for="summary">Summary</label>
+        <input id="summary" name="summary" type="text" value={project.summary} required />
+      </div>
+      <div class="field">
+        <label for="repoUrl">Source Repo URL (http/https only)</label>
+        <input id="repoUrl" name="repoUrl" type="url" value={project.repoUrl ?? ""} />
+      </div>
+      <div class="field">
+        <label for="liveUrl">Live Demo URL (http/https only)</label>
+        <input id="liveUrl" name="liveUrl" type="url" value={project.liveUrl ?? ""} />
+      </div>
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" name="featured" checked={project.featured} />
+          Featured on Home Page
+        </label>
+      </div>
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" name="draft" checked={project.draft} />
+          Save as Draft (hidden from public)
+        </label>
+      </div>
+
+      <div class="field full">
+        <label for="bodyMd">Case Study Markdown & Live Sanitized Preview</label>
+        <div class="editor-split">
+          <textarea id="bodyMd" name="bodyMd" style="min-height: 360px;">{project.bodyMd}</textarea>
+          <div id="md-preview" class="preview-pane prose" aria-live="polite" />
+        </div>
+      </div>
+
+      <div class="field full">
+        <div class="admin-actions">
+          <button type="submit" class="btn-primary">Save Project -></button>
+          <a class="btn-secondary" href={`/projects/${project.id}/`} target="_blank" rel="noopener noreferrer">
+            View Public Page
+          </a>
+          <button id="delete-btn" type="button" class="btn-sm" style="margin-left: auto;">
+            Delete Project
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    const form = document.getElementById("proj-form") as HTMLFormElement | null;
+    const projectId = form?.dataset.id ?? "";
+    const mdEl = document.getElementById("bodyMd") as HTMLTextAreaElement | null;
+    const previewEl = document.getElementById("md-preview");
+    const alertBox = document.getElementById("proj-alert");
+
+    const showAlert = (msg: string, isError = false) => {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.classList.toggle("error", isError);
+      alertBox.style.display = "block";
+    };
+
+    let timer: number | undefined;
+    const updatePreview = async () => {
+      if (!mdEl || !previewEl) return;
+      const res = await fetch("/api/admin/preview/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markdown: mdEl.value }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        previewEl.innerHTML = json.html;
+      }
+    };
+
+    mdEl?.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(updatePreview, 250);
+    });
+    updatePreview();
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const payload = {
+        title: fd.get("title"),
+        year: fd.get("year"),
+        date: fd.get("date"),
+        role: fd.get("role"),
+        tags: fd.get("tags"),
+        summary: fd.get("summary"),
+        repoUrl: fd.get("repoUrl"),
+        liveUrl: fd.get("liveUrl"),
+        featured: fd.get("featured") === "on",
+        draft: fd.get("draft") === "on",
+        bodyMd: fd.get("bodyMd"),
+      };
+
+      const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showAlert(json.error || "Failed to save project.", true);
+        return;
+      }
+      showAlert("Project saved and public cache cleared.");
+    });
+
+    document.getElementById("delete-btn")?.addEventListener("click", async () => {
+      if (!window.confirm("Delete this project permanently?")) return;
+      const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (res.ok) {
+        window.location.href = "/admin/";
+      } else {
+        showAlert("Failed to delete project.", true);
+      }
+    });
+  </script>
+</Base>

@@ -1,0 +1,164 @@
+---
+import Base from "../../../layouts/Base.astro";
+---
+
+<Base title="New Project" isAdmin={true}>
+  <div class="slab">
+    <span class="slash">/</span> New Project
+    <a class="count" href="/admin/">[ Back to Dashboard -> ]</a>
+  </div>
+
+  <section class="admin-wrap">
+    <h1>Create Project</h1>
+    <div id="proj-alert" class="notice" style="display: none;" role="alert" />
+
+    <form id="proj-form" class="form-grid">
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" required />
+      </div>
+      <div class="field">
+        <label for="id">URL Slug (e.g. my-project)</label>
+        <input id="id" name="id" type="text" pattern="[a-z0-9-]+" required />
+      </div>
+      <div class="field">
+        <label for="year">Year</label>
+        <input id="year" name="year" type="text" value="2026" required />
+      </div>
+      <div class="field">
+        <label for="date">Sort Date</label>
+        <input id="date" name="date" type="date" value={new Date().toISOString().slice(0, 10)} required />
+      </div>
+      <div class="field">
+        <label for="role">Role</label>
+        <input id="role" name="role" type="text" value="Author" required />
+      </div>
+      <div class="field">
+        <label for="tags">Tags (comma separated)</label>
+        <input id="tags" name="tags" type="text" placeholder="go, distributed-systems, cli" />
+      </div>
+      <div class="field full">
+        <label for="summary">Summary</label>
+        <input id="summary" name="summary" type="text" required />
+      </div>
+      <div class="field">
+        <label for="repoUrl">Source Repo URL (http/https only)</label>
+        <input id="repoUrl" name="repoUrl" type="url" placeholder="https://github.com/..." />
+      </div>
+      <div class="field">
+        <label for="liveUrl">Live Demo URL (http/https only)</label>
+        <input id="liveUrl" name="liveUrl" type="url" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" name="featured" />
+          Featured on Home Page
+        </label>
+      </div>
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" name="draft" />
+          Save as Draft (hidden from public)
+        </label>
+      </div>
+
+      <div class="field full">
+        <label for="bodyMd">Case Study Markdown & Live Sanitized Preview</label>
+        <div class="editor-split">
+          <textarea id="bodyMd" name="bodyMd" style="min-height: 360px;">## Overview
+
+Write your case study in Markdown here.</textarea>
+          <div id="md-preview" class="preview-pane prose" aria-live="polite" />
+        </div>
+      </div>
+
+      <div class="field full">
+        <div class="admin-actions">
+          <button type="submit" class="btn-primary">Create Project -></button>
+          <a class="btn-secondary" href="/admin/">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    const titleEl = document.getElementById("title") as HTMLInputElement | null;
+    const slugEl = document.getElementById("id") as HTMLInputElement | null;
+    const mdEl = document.getElementById("bodyMd") as HTMLTextAreaElement | null;
+    const previewEl = document.getElementById("md-preview");
+    const alertBox = document.getElementById("proj-alert");
+    let slugEdited = false;
+
+    slugEl?.addEventListener("input", () => {
+      slugEdited = true;
+    });
+    titleEl?.addEventListener("input", () => {
+      if (!slugEdited && slugEl) {
+        slugEl.value = titleEl.value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9-]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      }
+    });
+
+    let timer: number | undefined;
+    const updatePreview = async () => {
+      if (!mdEl || !previewEl) return;
+      const res = await fetch("/api/admin/preview/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markdown: mdEl.value }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        previewEl.innerHTML = json.html;
+      }
+    };
+
+    mdEl?.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(updatePreview, 250);
+    });
+    updatePreview();
+
+    const form = document.getElementById("proj-form") as HTMLFormElement | null;
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!alertBox) return;
+      alertBox.style.display = "none";
+
+      const fd = new FormData(form);
+      const payload = {
+        id: fd.get("id"),
+        title: fd.get("title"),
+        year: fd.get("year"),
+        date: fd.get("date"),
+        role: fd.get("role"),
+        tags: fd.get("tags"),
+        summary: fd.get("summary"),
+        repoUrl: fd.get("repoUrl"),
+        liveUrl: fd.get("liveUrl"),
+        featured: fd.get("featured") === "on",
+        draft: fd.get("draft") === "on",
+        bodyMd: fd.get("bodyMd"),
+      };
+
+      const res = await fetch("/api/admin/projects/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        alertBox.textContent = json.error || "Failed to create project.";
+        alertBox.classList.add("error");
+        alertBox.style.display = "block";
+        return;
+      }
+
+      window.location.href = `/admin/projects/${json.project.id}/`;
+    });
+  </script>
+</Base>

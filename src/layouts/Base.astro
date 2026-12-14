@@ -4,15 +4,18 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/700.css";
 import "../styles/global.css";
-import { siteConfig } from "../data/site";
+import { getSiteSettings, type SiteSettings } from "../lib/db";
 
 interface Props {
   title?: string;
   description?: string;
+  settings?: SiteSettings;
+  isAdmin?: boolean;
 }
 
-const { title, description = siteConfig.description } = Astro.props;
-const siteTitle = title ? `${title} / ${siteConfig.title}` : siteConfig.title;
+const site = Astro.props.settings ?? (await getSiteSettings());
+const { title, description = site.description, isAdmin = false } = Astro.props;
+const siteTitle = title ? `${title} / ${site.title}` : site.title;
 const path = Astro.url.pathname;
 const current = (href: string) =>
   path === href || (href === "/projects/" && path.startsWith("/projects/"));
@@ -39,16 +42,36 @@ const current = (href: string) =>
     <div class="sheet">
       <header class="topbar">
         <a class="brand" href="/">
-          {siteConfig.brand}<span>{siteConfig.brandSuffix}</span>
+          {site.brand}<span>{site.brandSuffix}</span>
         </a>
         <nav aria-label="Primary navigation">
           {
-            siteConfig.nav.map(({ href, label, key }) => (
-              <a href={href} aria-current={current(href) ? "page" : undefined}>
-                <span class="key" aria-hidden="true">{key}</span>
-                {label}
-              </a>
-            ))
+            isAdmin ? (
+              <>
+                <a href="/admin/" aria-current={path === "/admin/" ? "page" : undefined}>
+                  <span class="key" aria-hidden="true">D</span>
+                  Dashboard
+                </a>
+                <a
+                  href="/admin/security/"
+                  aria-current={path === "/admin/security/" ? "page" : undefined}
+                >
+                  <span class="key" aria-hidden="true">S</span>
+                  Security
+                </a>
+                <a href="/" target="_blank" rel="noopener noreferrer">
+                  <span class="key" aria-hidden="true">V</span>
+                  View Site
+                </a>
+              </>
+            ) : (
+              site.nav.map(({ href, label, key }) => (
+                <a href={href} aria-current={current(href) ? "page" : undefined}>
+                  <span class="key" aria-hidden="true">{key}</span>
+                  {label}
+                </a>
+              ))
+            )
           }
           <button
             id="theme-toggle"
@@ -67,10 +90,10 @@ const current = (href: string) =>
       </main>
 
       <footer class="foot">
-        <span>{new Date().getFullYear()} {siteConfig.brand}</span>
+        <span>{new Date().getFullYear()} {site.copyrightOwner}</span>
         <span>
           {
-            siteConfig.socials.map((s, idx) => (
+            site.socials.map((s, idx) => (
               <>
                 {idx > 0 && " / "}
                 <a
@@ -84,7 +107,7 @@ const current = (href: string) =>
             ))
           }
         </span>
-        <span>Built with Astro / Archivo + IBM Plex Mono</span>
+        <span>{site.footerColophon}</span>
       </footer>
     </div>
 
@@ -111,12 +134,14 @@ const current = (href: string) =>
         const key = e.key.toLowerCase();
         if (key === "i") {
           toggleTheme();
-        } else if (key === "h") {
-          window.location.href = "/";
-        } else if (key === "w") {
-          window.location.href = "/projects/";
-        } else if (key === "a") {
-          window.location.href = "/about/";
+        } else if (!window.location.pathname.startsWith("/admin")) {
+          if (key === "h") {
+            window.location.href = "/";
+          } else if (key === "w") {
+            window.location.href = "/projects/";
+          } else if (key === "a") {
+            window.location.href = "/about/";
+          }
         }
       });
     </script>

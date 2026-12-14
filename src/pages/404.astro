@@ -1,8 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
+import { getSiteSettings } from "../lib/db";
+
+const site = await getSiteSettings();
+Astro.response.status = 404;
 ---
 
-<Base title="404" description="Page not found.">
+<Base title="404" description="Page not found." settings={site}>
   <div class="slab">
     <span class="slash">/</span> Error 404
     <span class="count">[ Not Found ]</span>

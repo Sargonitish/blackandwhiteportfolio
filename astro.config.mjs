@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
 
 // Add loading="lazy" and decoding="async" to markdown images
 function rehypeLazyImages() {
@@ -17,6 +18,13 @@ function rehypeLazyImages() {
 }
 
 export default defineConfig({
+  output: "server",
+  adapter: node({
+    mode: "standalone",
+  }),
+  security: {
+    checkOrigin: true,
+  },
   trailingSlash: "always",
   markdown: {
     rehypePlugins: [rehypeLazyImages],
