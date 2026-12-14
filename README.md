@@ -17,13 +17,15 @@ Create a `.env` file (or configure in your host environment) using `.env.example
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
+| `TURSO_DATABASE_URL` | **Yes on Vercel** | Local `file:data/portfolio.db` | Your Turso `libsql://...` database URL. |
+| `TURSO_AUTH_TOKEN` | **Yes on Vercel** | None | Read/write auth token for your Turso database. |
 | `TOTP_ENCRYPTION_KEY` | **Yes** | None | 64-character hex string (or passphrase hashed to 32 bytes) used to encrypt TOTP secrets with `AES-256-GCM`. |
 | `SETUP_TOKEN` | **Setup only** | None | Minimum 8-character secret required to access `/admin/setup/` and `POST /api/auth/setup/`. If missing, setup is disabled. Remove or unset after initial admin creation. |
-| `SESSION_SECRET` | Recommended | Auto-generated in `data/.session_secret` | Secret used to HMAC-sign `HttpOnly` session cookies. Set an explicit random string in production. |
-| `TRUST_PROXY` | Behind proxy | `false` | Set to `true` (or `1`) only when running behind a trusted reverse proxy (Nginx, Caddy, Cloudflare) so rate limiting reads `X-Forwarded-For` / `X-Real-IP` / `CF-Connecting-IP` safely. |
-| `PORTFOLIO_DB_PATH` | No | `data/portfolio.db` | Custom filesystem path for the SQLite database file. |
-| `HOST` | No | `127.0.0.1` | Bind address for `node dist/server/entry.mjs`. |
-| `PORT` | No | `4321` | Listening port for `node dist/server/entry.mjs`. |
+| `SESSION_SECRET` | **Yes on Vercel** | Auto-generated locally | Secret used to HMAC-sign `HttpOnly` session cookies. |
+| `TRUST_PROXY` | Behind proxy | `false` | Set to `true` on Vercel or behind a trusted reverse proxy (Nginx, Caddy, Cloudflare) so rate limiting reads the proxy-appended client IP (`X-Forwarded-For` last entry). |
+| `PORTFOLIO_DB_PATH` | No (local only) | `data/portfolio.db` | Custom local SQLite path when `TURSO_DATABASE_URL` is not set. |
+| `HOST` | No (Node only) | `127.0.0.1` | Bind address for standalone Node server. |
+| `PORT` | No (Node only) | `4321` | Listening port for standalone Node server. |
 
 ---
 
@@ -45,20 +47,16 @@ Create a `.env` file (or configure in your host environment) using `.env.example
 
 ---
 
-## Deployment (Node Standalone + Reverse Proxy)
+## Deployment (Vercel + Turso)
 
-This application uses `@astrojs/node` in `standalone` mode and stores state in a local SQLite database (`data/portfolio.db`).
+This application uses `@astrojs/vercel` by default and connects to **Turso (`@libsql/client`)** for persistent storage across serverless functions.
 
-1. Deploy to any host with a persistent disk (VPS, Railway, Render, Fly.io, or Docker).
-2. Mount a persistent volume at `/app/data` (or point `PORTFOLIO_DB_PATH` to your persistent mount).
-3. Build and run:
-   ```bash
-   npm ci
-   npm run build
-   HOST=0.0.0.0 PORT=4321 node dist/server/entry.mjs
-   ```
-4. Terminate TLS (HTTPS) in front of the Node server using Nginx, Caddy, or a platform load balancer, and set `TRUST_PROXY=true`. **Important**: Configure your reverse proxy to **overwrite** (not append to) `X-Forwarded-For` with the true client address (for example, `proxy_set_header X-Forwarded-For $remote_addr;` in Nginx) so clients cannot spoof `X-Forwarded-For`.
-5. Astro's `security.checkOrigin: true` is enabled; ensure your reverse proxy forwards the `Host` and `Origin` headers accurately.
+1. Create a free database at [turso.tech](https://turso.tech) and copy `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+2. Import this repository into Vercel.
+3. Add `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TOTP_ENCRYPTION_KEY`, `SESSION_SECRET`, `SETUP_TOKEN`, and `TRUST_PROXY=true` in Vercel **Settings -> Environment Variables**.
+4. Deploy, open `/admin/setup/` to enroll your admin user and Google Authenticator, save your 8 recovery codes, then remove `SETUP_TOKEN` and redeploy.
+
+*(For local Node standalone testing, set `ASTRO_ADAPTER=node` during build.)*
 
 ---
 

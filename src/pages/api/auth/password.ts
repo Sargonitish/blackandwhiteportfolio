@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   }
 
   const ip = getClientIp(request, clientAddress);
-  const limit = checkRateLimit("auth-change", ip, 5, 15 * 60_000);
+  const limit = await checkRateLimit("auth-change", ip, 5, 15 * 60_000);
   if (!limit.allowed) {
     return new Response(
       JSON.stringify({ error: `Too many security requests. Retry in ${limit.retryAfterSeconds}s.` }),

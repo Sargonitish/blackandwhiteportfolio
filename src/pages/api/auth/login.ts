@@ -16,7 +16,7 @@ import { getAdminByUsername } from "../../../lib/db";
 
 export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   const ip = getClientIp(request, clientAddress);
-  const limit = checkRateLimit("login", ip, 5, 15 * 60_000);
+  const limit = await checkRateLimit("login", ip, 5, 15 * 60_000);
   if (!limit.allowed) {
     return new Response(
       JSON.stringify({ error: `Too many login attempts. Retry in ${limit.retryAfterSeconds}s.` }),
@@ -45,14 +45,14 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     );
   }
 
-  const backoffMs = getUserBackoffDelayMs(username);
+  const backoffMs = await getUserBackoffDelayMs(username);
   if (backoffMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, backoffMs));
   }
 
   const user = await getAdminByUsername(username);
   if (!user) {
-    recordUserLoginFailure(username);
+    await recordUserLoginFailure(username);
     return new Response(JSON.stringify({ error: "Invalid credentials." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -61,7 +61,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
 
   const passwordValid = await verifyPassword(password, user.passwordHash);
   if (!passwordValid) {
-    recordUserLoginFailure(username);
+    await recordUserLoginFailure(username);
     return new Response(JSON.stringify({ error: "Invalid credentials." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -77,15 +77,15 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   }
 
   if (!secondFactorOk) {
-    recordUserLoginFailure(username);
+    await recordUserLoginFailure(username);
     return new Response(JSON.stringify({ error: "Invalid credentials." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  clearUserLoginFailures(username);
-  resetRateLimit("login", ip);
+  await clearUserLoginFailures(username);
+  await resetRateLimit("login", ip);
   const isHttps = new URL(request.url).protocol === "https:";
   await issueSessionCookie(cookies, user.id, isHttps);
 

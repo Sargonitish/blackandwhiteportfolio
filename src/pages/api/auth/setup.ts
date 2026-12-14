@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   }
 
   const ip = getClientIp(request, clientAddress);
-  const limit = checkRateLimit("setup", ip, 5, 15 * 60_000);
+  const limit = await checkRateLimit("setup", ip, 5, 15 * 60_000);
   if (!limit.allowed) {
     return new Response(
       JSON.stringify({ error: `Too many setup attempts. Retry in ${limit.retryAfterSeconds}s.` }),
@@ -90,7 +90,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     const userId = await createAdminUser(username, passwordHash, totpSecretEnc, recovery.hashes);
     const isHttps = new URL(request.url).protocol === "https:";
     await issueSessionCookie(cookies, userId, isHttps);
-    resetRateLimit("setup", ip);
+    await resetRateLimit("setup", ip);
 
     return new Response(
       JSON.stringify({

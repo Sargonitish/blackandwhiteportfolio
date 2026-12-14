@@ -5,21 +5,23 @@ import type { AstroCookies } from "astro";
 import * as OTPAuth from "otpauth";
 import QRCode from "qrcode";
 import {
+  checkDbRateLimit,
+  clearDbUserFailure,
   createSession,
   deleteSession,
+  getDbUserFailure,
   getSessionUser,
   getUnusedRecoveryCodes,
   markRecoveryCodeUsed,
+  recordDbUserFailure,
   recordUsedTotpCode,
+  resetDbRateLimit,
   type AdminUserRecord,
 } from "./db";
 
 const SESSION_COOKIE_NAME = "portfolio_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const RECOVERY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-
-const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
-const userFailureStore = new Map<string, { failures: number; lastAttemptAt: number }>();
 
 function scryptAsync(password: string, salt: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -186,6 +188,10 @@ function getSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim();
   if (envSecret) return envSecret;
 
+  if (process.env.VERCEL) {
+    throw new Error("SESSION_SECRET environment variable is required on Vercel.");
+  }
+
   const dbPath = process.env.PORTFOLIO_DB_PATH || path.join(process.cwd(), "data", "portfolio.db");
   const secretPath = path.join(path.dirname(dbPath), ".session_secret");
   fs.mkdirSync(path.dirname(secretPath), { recursive: true });
@@ -299,58 +305,35 @@ export function getClientIp(request: Request, clientAddress?: string): string {
   return clientAddress || "unknown";
 }
 
-export function getUserBackoffDelayMs(username: string): number {
+export async function getUserBackoffDelayMs(username: string): Promise<number> {
   const key = username.trim().toLowerCase();
-  const entry = userFailureStore.get(key);
+  const entry = await getDbUserFailure(key);
   if (!entry) return 0;
   if (Date.now() - entry.lastAttemptAt > 15 * 60_000) {
-    userFailureStore.delete(key);
+    await clearDbUserFailure(key);
     return 0;
   }
   if (entry.failures < 3) return 0;
   return Math.min(500 * Math.pow(2, entry.failures - 3), 15_000);
 }
 
-export function recordUserLoginFailure(username: string): void {
-  const key = username.trim().toLowerCase();
-  const now = Date.now();
-  const entry = userFailureStore.get(key);
-  if (!entry || now - entry.lastAttemptAt > 15 * 60_000) {
-    userFailureStore.set(key, { failures: 1, lastAttemptAt: now });
-    return;
-  }
-  entry.failures += 1;
-  entry.lastAttemptAt = now;
+export async function recordUserLoginFailure(username: string): Promise<void> {
+  await recordDbUserFailure(username.trim().toLowerCase());
 }
 
-export function clearUserLoginFailures(username: string): void {
-  userFailureStore.delete(username.trim().toLowerCase());
+export async function clearUserLoginFailures(username: string): Promise<void> {
+  await clearDbUserFailure(username.trim().toLowerCase());
 }
 
-export function checkRateLimit(
+export async function checkRateLimit(
   bucket: string,
   ip: string,
   maxAttempts = 5,
   windowMs = 15 * 60_000,
-): { allowed: boolean; retryAfterSeconds: number } {
-  const now = Date.now();
-  const key = `${bucket}:${ip}`;
-  const entry = rateLimitStore.get(key);
-
-  if (!entry || now > entry.resetAt) {
-    rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
-
-  if (entry.count >= maxAttempts) {
-    const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-    return { allowed: false, retryAfterSeconds };
-  }
-
-  entry.count += 1;
-  return { allowed: true, retryAfterSeconds: 0 };
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  return await checkDbRateLimit(`${bucket}:${ip}`, maxAttempts, windowMs);
 }
 
-export function resetRateLimit(bucket: string, ip: string): void {
-  rateLimitStore.delete(`${bucket}:${ip}`);
+export async function resetRateLimit(bucket: string, ip: string): Promise<void> {
+  await resetDbRateLimit(`${bucket}:${ip}`);
 }
