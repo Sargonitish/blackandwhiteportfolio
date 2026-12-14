@@ -16,10 +16,10 @@
     "test": "node --test --test-force-exit tests/security.test.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^9.0.0",
+    "@astrojs/node": "^11.2.0",
     "@fontsource-variable/archivo": "^5.2.5",
     "@fontsource/ibm-plex-mono": "^5.2.5",
-    "astro": "^5.10.0",
+    "astro": "^7.5.1",
     "marked": "^15.0.0",
     "otpauth": "^9.3.6",
     "qrcode": "^1.5.4",
