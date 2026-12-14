@@ -19,6 +19,7 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const RECOVERY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+const userFailureStore = new Map<string, { failures: number; lastAttemptAt: number }>();
 
 function scryptAsync(password: string, salt: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -282,8 +283,12 @@ export function getClientIp(request: Request, clientAddress?: string): string {
   if (trustProxy) {
     const xff = request.headers.get("x-forwarded-for");
     if (xff) {
-      const first = xff.split(",")[0]?.trim();
-      if (first) return first;
+      const parts = xff
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (last) return last;
     }
     const realIp = request.headers.get("x-real-ip")?.trim();
     if (realIp) return realIp;
@@ -292,6 +297,34 @@ export function getClientIp(request: Request, clientAddress?: string): string {
   }
 
   return clientAddress || "unknown";
+}
+
+export function getUserBackoffDelayMs(username: string): number {
+  const key = username.trim().toLowerCase();
+  const entry = userFailureStore.get(key);
+  if (!entry) return 0;
+  if (Date.now() - entry.lastAttemptAt > 15 * 60_000) {
+    userFailureStore.delete(key);
+    return 0;
+  }
+  if (entry.failures < 3) return 0;
+  return Math.min(500 * Math.pow(2, entry.failures - 3), 15_000);
+}
+
+export function recordUserLoginFailure(username: string): void {
+  const key = username.trim().toLowerCase();
+  const now = Date.now();
+  const entry = userFailureStore.get(key);
+  if (!entry || now - entry.lastAttemptAt > 15 * 60_000) {
+    userFailureStore.set(key, { failures: 1, lastAttemptAt: now });
+    return;
+  }
+  entry.failures += 1;
+  entry.lastAttemptAt = now;
+}
+
+export function clearUserLoginFailures(username: string): void {
+  userFailureStore.delete(username.trim().toLowerCase());
 }
 
 export function checkRateLimit(

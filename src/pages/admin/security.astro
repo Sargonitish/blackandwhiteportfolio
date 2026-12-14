@@ -118,8 +118,16 @@ const nextEnrollment = await generateTotpEnrollment(adminUser.username, "Portfol
     };
 
     document.getElementById("logout-btn")?.addEventListener("click", async () => {
-      await fetch("/api/auth/logout/", { method: "POST" });
-      window.location.href = "/admin/login/";
+      const res = await fetch("/api/auth/logout/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (res.ok) {
+        window.location.href = "/admin/login/";
+      } else {
+        showNotice("Logout failed.", true);
+      }
     });
 
     const pwForm = document.getElementById("pw-form") as HTMLFormElement | null;

@@ -57,7 +57,7 @@ This application uses `@astrojs/node` in `standalone` mode and stores state in a
    npm run build
    HOST=0.0.0.0 PORT=4321 node dist/server/entry.mjs
    ```
-4. Terminate TLS (HTTPS) in front of the Node server using Nginx, Caddy, or a platform load balancer, and set `TRUST_PROXY=true` so rate limiting sees real client IPs.
+4. Terminate TLS (HTTPS) in front of the Node server using Nginx, Caddy, or a platform load balancer, and set `TRUST_PROXY=true`. **Important**: Configure your reverse proxy to **overwrite** (not append to) `X-Forwarded-For` with the true client address (for example, `proxy_set_header X-Forwarded-For $remote_addr;` in Nginx) so clients cannot spoof `X-Forwarded-For`.
 5. Astro's `security.checkOrigin: true` is enabled; ensure your reverse proxy forwards the `Host` and `Origin` headers accurately.
 
 ---

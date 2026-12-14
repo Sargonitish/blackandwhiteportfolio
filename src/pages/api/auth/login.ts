@@ -1,9 +1,12 @@
 import type { APIRoute } from "astro";
 import {
   checkRateLimit,
+  clearUserLoginFailures,
   decryptTotpSecret,
   getClientIp,
+  getUserBackoffDelayMs,
   issueSessionCookie,
+  recordUserLoginFailure,
   resetRateLimit,
   verifyAndConsumeRecoveryCode,
   verifyAndConsumeTotp,
@@ -42,8 +45,14 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     );
   }
 
+  const backoffMs = getUserBackoffDelayMs(username);
+  if (backoffMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, backoffMs));
+  }
+
   const user = await getAdminByUsername(username);
   if (!user) {
+    recordUserLoginFailure(username);
     return new Response(JSON.stringify({ error: "Invalid credentials." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -52,6 +61,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
 
   const passwordValid = await verifyPassword(password, user.passwordHash);
   if (!passwordValid) {
+    recordUserLoginFailure(username);
     return new Response(JSON.stringify({ error: "Invalid credentials." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -67,12 +77,14 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   }
 
   if (!secondFactorOk) {
-    return new Response(
-      JSON.stringify({ error: "Invalid or already used 2FA / recovery code." }),
-      { status: 401, headers: { "Content-Type": "application/json" } },
-    );
+    recordUserLoginFailure(username);
+    return new Response(JSON.stringify({ error: "Invalid credentials." }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
+  clearUserLoginFailures(username);
   resetRateLimit("login", ip);
   const isHttps = new URL(request.url).protocol === "https:";
   await issueSessionCookie(cookies, user.id, isHttps);

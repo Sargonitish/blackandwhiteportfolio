@@ -435,3 +435,150 @@ test("setup, TOTP replay rejection, session invalidation, 2FA recovery rotation,
     throw err;
   }
 });
+
+test("logout invalidates session, wrong password/2FA return identical error, XFF uses last IP, and per-user backoff applies", async () => {
+  const secret = new OTPAuth.Secret({ size: 20 }).base32;
+  const setupRes = await fetch(`${BASE_URL}/api/auth/setup/`, {
+    method: "POST",
+    headers: { Origin: BASE_URL, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      setupToken: SETUP_TOKEN,
+      username: "admin2",
+      password: "super-strong-password-123",
+      secretBase32: secret,
+      totpCode: generateTotpCode(secret),
+    }),
+  });
+  assert.equal(setupRes.status, 201);
+  const setupCookie = setupRes.headers.get("set-cookie").split(";")[0];
+
+  // Verify security.astro sends Content-Type: application/json on logout and checks res.ok
+  const secAstro = fs.readFileSync(
+    path.join(process.cwd(), "src", "pages", "admin", "security.astro"),
+    "utf8",
+  );
+  assert.ok(
+    secAstro.includes('"/api/auth/logout/"') &&
+      secAstro.includes('"Content-Type": "application/json"') &&
+      secAstro.includes("res.ok"),
+    "security.astro must send Content-Type: application/json on logout and check res.ok",
+  );
+
+  const logoutRes = await fetch(`${BASE_URL}/api/auth/logout/`, {
+    method: "POST",
+    headers: { Origin: BASE_URL, Cookie: setupCookie, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(logoutRes.status, 200);
+  const afterLogoutCheck = await fetch(`${BASE_URL}/api/admin/settings/`, {
+    headers: { Cookie: setupCookie },
+  });
+  assert.equal(afterLogoutCheck.status, 401, "Old session cookie must get 401 after logout");
+
+  // Wrong password vs wrong 2FA must return the exact same error message
+  const wrongPwRes = await fetch(`${BASE_URL}/api/auth/login/`, {
+    method: "POST",
+    headers: {
+      Origin: BASE_URL,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "198.51.100.1",
+    },
+    body: JSON.stringify({
+      username: "admin2",
+      password: "wrong-password",
+      code: "000000",
+    }),
+  });
+  assert.equal(wrongPwRes.status, 401);
+  const wrongPwJson = await wrongPwRes.json();
+
+  const wrongTotpRes = await fetch(`${BASE_URL}/api/auth/login/`, {
+    method: "POST",
+    headers: {
+      Origin: BASE_URL,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "198.51.100.2",
+    },
+    body: JSON.stringify({
+      username: "admin2",
+      password: "super-strong-password-123",
+      code: "000000",
+    }),
+  });
+  assert.equal(wrongTotpRes.status, 401);
+  const wrongTotpJson = await wrongTotpRes.json();
+  assert.equal(wrongPwJson.error, "Invalid credentials.");
+  assert.equal(
+    wrongTotpJson.error,
+    wrongPwJson.error,
+    "Wrong password and wrong 2FA must return identical error message",
+  );
+
+  // Spoofing the first X-Forwarded-For entry must NOT bypass IP rate limiting (must use last entry)
+  const proxyIp = "203.0.113.55";
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(`${BASE_URL}/api/auth/login/`, {
+      method: "POST",
+      headers: {
+        Origin: BASE_URL,
+        "Content-Type": "application/json",
+        "X-Forwarded-For": `10.0.0.${i + 10}, ${proxyIp}`,
+      },
+      body: JSON.stringify({
+        username: "admin2",
+        password: "wrong-password",
+        code: "000000",
+      }),
+    });
+    assert.equal(r.status, 401);
+  }
+  const spoofBlocked = await fetch(`${BASE_URL}/api/auth/login/`, {
+    method: "POST",
+    headers: {
+      Origin: BASE_URL,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": `10.0.0.99, ${proxyIp}`,
+    },
+    body: JSON.stringify({
+      username: "admin2",
+      password: "wrong-password",
+      code: "000000",
+    }),
+  });
+  assert.equal(spoofBlocked.status, 429, "Spoofing first XFF entry must not bypass IP rate limit");
+
+  // Per-username increasing delay works even across completely different proxy IPs, without locking out valid login
+  const tStart = Date.now();
+  const delayedFail = await fetch(`${BASE_URL}/api/auth/login/`, {
+    method: "POST",
+    headers: {
+      Origin: BASE_URL,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "203.0.113.201",
+    },
+    body: JSON.stringify({
+      username: "admin2",
+      password: "wrong-password",
+      code: "000000",
+    }),
+  });
+  const elapsedMs = Date.now() - tStart;
+  assert.equal(delayedFail.status, 401);
+  assert.ok(elapsedMs >= 400, `Expected per-user backoff delay >= 400ms, got ${elapsedMs}ms`);
+
+  // Valid login still succeeds (user is not locked out)
+  const validLogin = await fetch(`${BASE_URL}/api/auth/login/`, {
+    method: "POST",
+    headers: {
+      Origin: BASE_URL,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "203.0.113.202",
+    },
+    body: JSON.stringify({
+      username: "admin2",
+      password: "super-strong-password-123",
+      code: generateTotpCode(secret, 1),
+    }),
+  });
+  assert.equal(validLogin.status, 200, "Valid login must not be locked out by per-user backoff");
+});
