@@ -1,5 +1,7 @@
 import { marked } from "marked";
-import sanitizeHtml from "sanitize-html";
+import xss from "xss";
+
+const { FilterXSS, escapeAttrValue } = xss;
 
 /**
  * Validates that a URL uses http: or https: (or a safe internal "/" path if allowRelative is true).
@@ -25,6 +27,56 @@ export function sanitizeUrl(raw: string | undefined | null, allowRelative = fals
   }
 }
 
+const markdownSanitizer = new FilterXSS({
+  whiteList: {
+    h1: [],
+    h2: [],
+    h3: [],
+    h4: [],
+    p: [],
+    br: [],
+    hr: [],
+    ul: [],
+    ol: [],
+    li: [],
+    blockquote: [],
+    pre: [],
+    code: ["class"],
+    strong: [],
+    em: [],
+    del: [],
+    span: [],
+    a: ["href", "target", "rel"],
+    table: [],
+    thead: [],
+    tbody: [],
+    tr: [],
+    th: [],
+    td: [],
+  },
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ["script", "style", "iframe", "object", "embed"],
+  onTagAttr(tag, name, value) {
+    if (tag === "a" && name === "href") {
+      const safe = sanitizeUrl(value, true);
+      if (!safe) return "";
+      const isExternal = safe.startsWith("http://") || safe.startsWith("https://");
+      if (isExternal) {
+        return `href="${escapeAttrValue(safe)}" target="_blank" rel="noopener noreferrer"`;
+      }
+      return `href="${escapeAttrValue(safe)}"`;
+    }
+    if (tag === "a" && (name === "target" || name === "rel")) {
+      return "";
+    }
+    if (tag === "code" && name === "class") {
+      const clean = value.replace(/[^a-zA-Z0-9_-]/g, "");
+      return clean ? `class="${clean}"` : "";
+    }
+    return "";
+  },
+});
+
 /**
  * Renders Markdown and sanitizes the resulting HTML, permitting only http/https links.
  * Used identically for both public case studies and the /admin/ live preview.
@@ -36,53 +88,5 @@ export function renderSafeMarkdown(markdown: string): string {
     breaks: false,
   }) as string;
 
-  return sanitizeHtml(rawHtml, {
-    allowedTags: [
-      "h1",
-      "h2",
-      "h3",
-      "h4",
-      "p",
-      "br",
-      "hr",
-      "ul",
-      "ol",
-      "li",
-      "blockquote",
-      "pre",
-      "code",
-      "strong",
-      "em",
-      "del",
-      "a",
-      "table",
-      "thead",
-      "tbody",
-      "tr",
-      "th",
-      "td",
-    ],
-    allowedAttributes: {
-      a: ["href", "target", "rel"],
-      code: ["class"],
-    },
-    allowedSchemes: ["http", "https"],
-    allowProtocolRelative: false,
-    transformTags: {
-      a: (tagName, attribs) => {
-        const safeHref = sanitizeUrl(attribs.href, true);
-        if (!safeHref) {
-          return { tagName: "span", attribs: {} };
-        }
-        const isExternal = safeHref.startsWith("http://") || safeHref.startsWith("https://");
-        return {
-          tagName,
-          attribs: {
-            href: safeHref,
-            ...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {}),
-          },
-        };
-      },
-    },
-  });
+  return markdownSanitizer.process(rawHtml);
 }
